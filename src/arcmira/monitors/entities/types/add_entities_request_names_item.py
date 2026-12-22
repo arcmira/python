@@ -16,7 +16,7 @@ class AddEntitiesRequestNamesItem(UniversalBaseModel):
 
     type: AddEntitiesRequestNamesItemType = pydantic.Field()
     """
-    person, organization (org is accepted), product, topic or channel.
+    person, organization, product, topic or channel. company and org are read as organization.
     """
 
     person_match_mode: typing.Optional[AddEntitiesRequestNamesItemPersonMatchMode] = pydantic.Field(default=None)

@@ -20,12 +20,12 @@ class TranscriptResponseLinesItem(UniversalBaseModel):
     text: str
     speaker: typing.Optional[int] = pydantic.Field(default=None)
     """
-    The person saying this line, present on every Premium line. Join it against speakers[].id.
+    The person saying this line, present on every Arcmira line. Join it against speakers[].id.
     """
 
     index: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Line index, present on every Premium line. Stable within one revision.
+    Line index, present on every Arcmira line. Stable within one revision.
     """
 
     if IS_PYDANTIC_V2:

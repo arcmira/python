@@ -4,15 +4,23 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .brand_show import BrandShow
 from .entity import Entity
 from .publication_window import PublicationWindow
 from .recommendation import Recommendation
+from .recommendation_list_response_access import RecommendationListResponseAccess
+from .recommendation_list_response_meta import RecommendationListResponseMeta
 
 
 class RecommendationListResponse(UniversalBaseModel):
     recommendations: typing.List[Recommendation] = pydantic.Field()
     """
-    Newest first.
+    Newest first. Empty below Pro+, where shows carries the free slice.
+    """
+
+    shows: typing.Optional[typing.List[BrandShow]] = pydantic.Field(default=None)
+    """
+    Present below Pro+: up to 3 of the entity's top shows by ad-read count, most first (a tie goes to the show name, then the channel id), each with one receipt.
     """
 
     has_more: bool = pydantic.Field()
@@ -27,6 +35,15 @@ class RecommendationListResponse(UniversalBaseModel):
 
     entity: Entity
     window: PublicationWindow
+    meta: typing.Optional[RecommendationListResponseMeta] = pydantic.Field(default=None)
+    """
+    Present with shows: the full counts behind the free slice.
+    """
+
+    access: typing.Optional[RecommendationListResponseAccess] = pydantic.Field(default=None)
+    """
+    The gate that reduced this response. Present only when something was withheld; carries the same code, gate, and unlock an outright refusal would.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

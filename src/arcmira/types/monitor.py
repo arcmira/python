@@ -5,7 +5,9 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .monitor_access import MonitorAccess
+from .monitor_digest_interval_unit import MonitorDigestIntervalUnit
 from .monitor_email_recipients_item import MonitorEmailRecipientsItem
+from .monitor_notify_frequency import MonitorNotifyFrequency
 
 
 class Monitor(UniversalBaseModel):
@@ -34,9 +36,9 @@ class Monitor(UniversalBaseModel):
     Every address the monitor reaches, with consent and invitation state. An account is not required to accept.
     """
 
-    notify_frequency: typing.Optional[str] = pydantic.Field(default=None)
+    notify_frequency: typing.Optional[MonitorNotifyFrequency] = pydantic.Field(default=None)
     """
-    Delivery cadence. Values: realtime (deliver immediately), hourly (hourly digest), daily (daily digest).
+    Delivery cadence. Values: realtime or instant, hourly, daily, weekly, or custom.
     """
 
     digest_day: typing.Optional[str] = pydantic.Field(default=None)
@@ -46,7 +48,17 @@ class Monitor(UniversalBaseModel):
 
     digest_time: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Time of day (HH:MM) for digest delivery.
+    Time of day (HH:MM UTC) for digest delivery.
+    """
+
+    digest_interval_unit: typing.Optional[MonitorDigestIntervalUnit] = pydantic.Field(default=None)
+    """
+    Custom cadence interval unit.
+    """
+
+    digest_interval_value: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Custom cadence interval value.
     """
 
     notify_webhook: bool = pydantic.Field()
@@ -97,6 +109,11 @@ class Monitor(UniversalBaseModel):
     slack_channel_id: typing.Optional[str] = pydantic.Field(default=None)
     """
     Slack channel to deliver to. Null when Slack is not configured.
+    """
+
+    created_by: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    The Arcmira user id of the person who created the monitor, the same id email_recipients[].user_id names. In a team account this is the teammate who created it, not the account owner. A restored monitor keeps its creator. Null for monitors created before this field existed.
     """
 
     created_at: str = pydantic.Field()

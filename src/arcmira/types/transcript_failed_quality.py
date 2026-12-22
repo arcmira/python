@@ -2,4 +2,4 @@
 
 import typing
 
-TranscriptFailedQuality = typing.Union[typing.Literal["premium"], typing.Any]
+TranscriptFailedQuality = typing.Union[typing.Literal["arcmira"], typing.Any]

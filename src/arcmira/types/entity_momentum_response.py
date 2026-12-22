@@ -45,7 +45,7 @@ class EntityMomentumResponse(UniversalBaseModel):
 
     paid_vs_organic: typing.Optional[EntityMomentumResponsePaidVsOrganic] = pydantic.Field(default=None)
     """
-    Commercial split in window. Present only on a Pro+ plan; otherwise access names the gate.
+    Commercial split in window, by the classes GET /v1/recommendations uses: sponsored (an ad-style promotion heard at that moment: a paid sponsor read, promo code, affiliate plug, thanks for supplied goods or venue, or a show promoting its own product as an ad), organic (an unpaid personal recommendation), mention (a neutral commercial mention). Present only on a Pro+ plan; otherwise access names the gate.
     """
 
     access: typing.Optional[EntityMomentumResponseAccess] = pydantic.Field(default=None)

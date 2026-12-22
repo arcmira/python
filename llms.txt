@@ -6,7 +6,7 @@ This repo is the `arcmira` Python SDK for the Arcmira API: synchronous and async
 
 ## Tasks
 
-Use Arcmira to pull YouTube transcripts, search YouTube videos and podcast transcripts for quotes and clips, compare a speaker's comments over time, research podcast sponsors, and set up YouTube monitoring for a person, company, product, or topic. Search returns passages with links to the matching moment. It does not export video clips. Start with the README examples. Keep source links beside quotes, preserve the reported coverage window, and distinguish captions from Premium transcripts. For agent tasks, connect the MCP server; for an application, use this SDK.
+Use Arcmira to pull YouTube transcripts, search YouTube videos and podcast transcripts for quotes and clips, compare a speaker's comments over time, research podcast sponsors, and set up YouTube monitoring for a person, company, product, or topic. Search returns passages with links to the matching moment. It does not export video clips. Start with the README examples. Keep source links beside quotes, preserve the reported coverage window, and distinguish YouTube captions from speaker-labeled Arcmira transcripts. For agent tasks, connect the MCP server; for an application, use this SDK.
 
 ## Install
 
@@ -49,9 +49,9 @@ for i, mention in enumerate(client.mentions.list(
 - A name where an id belongs raises `BadRequestError` with code `id_required`, naming the parameter.
 - Dates are `after` and `before`, half-open `[after, before)`, as an ISO date or a datetime with offset. The body echoes them in `window`.
 
-## Premium transcripts
+## Arcmira transcripts
 
-`client.transcripts.get(video_id, quality="premium")` is one read. It answers `state == "ready"` (200) with the transcript, or `state == "pending"` (202) with `job` and a `Retry-After` header. Read again after `Retry-After` or `job.next_poll_seconds`. Repeated reads join the same job and never use credits twice. A read of a video not transcribed yet uses credits from the plan, then the account's on-demand budget. `client.transcripts.quote(video_id)` is free and shows how many credits the read uses. Use `client.transcripts.with_raw_response.get(...)` for the status code and headers.
+Omitting `quality` in `client.transcripts.get(video_id)` serves an indexed speaker-labeled Arcmira transcript immediately and falls back to YouTube captions on unindexed videos without starting an async job. Explicit `quality="arcmira"` is available on all signed-in plans (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers): `10 credits` per started 5 minutes of the whole video once per account (`5 credits` per started 5 minutes on Ultra for the first `1,000` speaker-labeled hours each UTC month, `0` on repeat reads), using credits from your plan first and then your on-demand budget (`$1.30 / 1,000` credits on Pro, Pro+, and Ultra). On an unindexed video it answers `state == "pending"` (202) with `job` and a `Retry-After` header; read again after `Retry-After` or `job.next_poll_seconds`. Repeated reads join the same job and never use credits twice. Pass `quality="youtube"` for raw YouTube captions (`5 credits` per started 5 minutes of the requested window). Supports `max_chars` (`1,000` to `100,000`) for server-side pagination and `fields="compact"`. `client.transcripts.quote(video_id)` is free and shows how many credits the read uses. Use `client.transcripts.with_raw_response.get(...)` for the status code and headers.
 
 ## Errors
 
@@ -62,10 +62,13 @@ A refusal raises a typed error from `arcmira.errors` (`BadRequestError`, `Paymen
 - `entities`: `resolve`, `get`, `momentum`.
 - `mentions`: `list` (requires `entity_id`), `count`.
 - `recommendations`: `list` (requires `entity_id`; `class_` is `sponsored`, `organic` or `mention`).
-- `transcripts`: `search` (spoken passages, `GET /v1/search`), `get`, `quote`, `list_requests`.
-- `channels`: `coverage`, `videos.list`, `sponsors.list`.
-- `monitors`: `list`, `create`, `update`, `delete`, `rotate_webhook_secret`, `trackers.list`, `trackers.add`, `entities.add`, `alerts.list`.
-- `trackers`: `list`, `update`, `delete`, `alerts.list`. Trackers are created in a monitor with `monitors.entities.add`.
+- `transcripts`: `search` (spoken passages, `GET /v1/search`; `source="arcmira"|"creator_captions"|"third_party_quick"`, `fields="full"|"compact"`, optional `q` for newest-first browse when narrowed), `get`, `quote`, `list_requests`.
+- `channels`: `coverage` (`source_mix.arcmira`), `videos.list`, `sponsors.list`.
+- `alerts`: `list` (cross-monitor account alerts).
+- `monitors`: `list`, `create`, `update`, `delete`, `rotate_webhook_secret`, `trackers.list`, `trackers.add`, `entities.add`, `rules.add`, `alerts.list`.
+- `trackers`: `list`, `update`, `delete`, `alerts.list`. Trackers are created in a monitor with `monitors.entities.add` or `monitors.rules.add`.
+- `lists`: `list`, `create`, `get`, `rename`, `delete`, `templates.list`, `items.add`, `items.remove`.
+- `ingest`: `quote`, `jobs.create`, `jobs.get`.
 - `integrations`: `slack.list`.
 - `feedback`: `submit`, `get`.
 - `me`: `get`, `update_settings`. `health`: `check`.

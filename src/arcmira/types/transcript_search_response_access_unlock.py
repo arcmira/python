@@ -5,6 +5,7 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .transcript_search_response_access_unlock_action import TranscriptSearchResponseAccessUnlockAction
+from .transcript_search_response_access_unlock_offer import TranscriptSearchResponseAccessUnlockOffer
 
 
 class TranscriptSearchResponseAccessUnlock(UniversalBaseModel):
@@ -22,9 +23,9 @@ class TranscriptSearchResponseAccessUnlock(UniversalBaseModel):
     Absolute upgrade or sign-up URL carrying its ?src= attribution. Use it verbatim.
     """
 
-    offer: typing.Optional[typing.Any] = pydantic.Field(default=None)
+    offer: typing.Optional[TranscriptSearchResponseAccessUnlockOffer] = pydantic.Field(default=None)
     """
-    Reserved for the agent-discount offer. Always null today.
+    Trial and plan facts when an eligible offer exists.
     """
 
     action: typing.Optional[TranscriptSearchResponseAccessUnlockAction] = pydantic.Field(default=None)

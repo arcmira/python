@@ -13,7 +13,7 @@ class LimitOne(UniversalBaseModel):
     unit: LimitOneUnit
     amount: float = pydantic.Field()
     """
-    The on-demand budget a month, in credits ($0.002 a credit). Carried by quota_exceeded and spend_limit_exceeded when on-demand usage is on.
+    The on-demand budget a month, in credits ($0.0013 a credit on Pro/Pro+, $0.001 on Ultra). Carried by quota_exceeded and spend_limit_exceeded when on-demand usage is on.
     """
 
     used: float = pydantic.Field()

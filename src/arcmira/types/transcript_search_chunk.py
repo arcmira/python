@@ -46,7 +46,7 @@ class TranscriptSearchChunk(UniversalBaseModel):
 
     source: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Transcript source class: arcmira_premium, creator_captions, or third_party_quick.
+    Transcript source class: arcmira, creator_captions, or third_party_quick.
     """
 
     source_label: typing.Optional[str] = pydantic.Field(default=None)
@@ -86,12 +86,12 @@ class TranscriptSearchChunk(UniversalBaseModel):
 
     score: float = pydantic.Field()
     """
-    Retrieval score. Higher is a closer match. Not comparable across calls.
+    Retrieval score. Higher is a closer match. Not comparable across calls. 0 in a browse without q, which ranks newest first.
     """
 
     match: TranscriptSearchChunkMatch = pydantic.Field()
     """
-    How the passage holds q, ignoring case and punctuation: phrase holds every word of q in order, all_words holds each content word somewhere, partial holds only some. Passages holding the phrase or every word rank first. When no chunk is a phrase match, note says so.
+    How the passage holds q, ignoring case and punctuation: phrase holds every word of q in order, all_words holds each content word somewhere, partial holds only some. A browse without q has no word to miss, so every passage is phrase. Passages holding the phrase or every word rank first. When no chunk is a phrase match, note says so.
     """
 
     about: typing.Optional[typing.List[NamedEntityRef]] = pydantic.Field(default=None)

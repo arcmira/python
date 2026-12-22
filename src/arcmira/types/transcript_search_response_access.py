@@ -58,6 +58,11 @@ class TranscriptSearchResponseAccess(UniversalBaseModel):
     Present on rate gates. Mirrors the Retry-After header.
     """
 
+    retryable: typing.Optional[bool] = pydantic.Field(default=None)
+    """
+    Present as false on quota and spend-limit refusals when retrying unchanged cannot succeed.
+    """
+
     details: typing.Optional[TranscriptSearchResponseAccessDetails] = pydantic.Field(default=None)
     """
     Machine data the refusal carries for you to act on. Present only on the codes that name a field here.

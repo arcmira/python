@@ -3,5 +3,5 @@
 import typing
 
 SearchTranscriptsRequestSource = typing.Union[
-    typing.Literal["arcmira_premium", "creator_captions", "third_party_quick"], typing.Any
+    typing.Literal["arcmira", "creator_captions", "third_party_quick"], typing.Any
 ]

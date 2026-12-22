@@ -6,8 +6,15 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
-    from .types import CreateMonitorsRequestNotifyFrequency, UpdateMonitorsRequestNotifyFrequency
-    from . import alerts, entities, trackers
+    from .types import (
+        CreateMonitorsRequestDigestDay,
+        CreateMonitorsRequestDigestIntervalUnit,
+        CreateMonitorsRequestNotifyFrequency,
+        UpdateMonitorsRequestDigestDay,
+        UpdateMonitorsRequestDigestIntervalUnit,
+        UpdateMonitorsRequestNotifyFrequency,
+    )
+    from . import alerts, entities, rules, trackers
     from .entities import (
         AddEntitiesRequestNamesItem,
         AddEntitiesRequestNamesItemPersonMatchMode,
@@ -19,10 +26,15 @@ _dynamic_imports: typing.Dict[str, str] = {
     "AddEntitiesRequestNamesItemPersonMatchMode": ".entities",
     "AddEntitiesRequestNamesItemType": ".entities",
     "AddEntitiesRequestPersonMatchMode": ".entities",
+    "CreateMonitorsRequestDigestDay": ".types",
+    "CreateMonitorsRequestDigestIntervalUnit": ".types",
     "CreateMonitorsRequestNotifyFrequency": ".types",
+    "UpdateMonitorsRequestDigestDay": ".types",
+    "UpdateMonitorsRequestDigestIntervalUnit": ".types",
     "UpdateMonitorsRequestNotifyFrequency": ".types",
     "alerts": ".alerts",
     "entities": ".entities",
+    "rules": ".rules",
     "trackers": ".trackers",
 }
 
@@ -53,9 +65,14 @@ __all__ = [
     "AddEntitiesRequestNamesItemPersonMatchMode",
     "AddEntitiesRequestNamesItemType",
     "AddEntitiesRequestPersonMatchMode",
+    "CreateMonitorsRequestDigestDay",
+    "CreateMonitorsRequestDigestIntervalUnit",
     "CreateMonitorsRequestNotifyFrequency",
+    "UpdateMonitorsRequestDigestDay",
+    "UpdateMonitorsRequestDigestIntervalUnit",
     "UpdateMonitorsRequestNotifyFrequency",
     "alerts",
     "entities",
+    "rules",
     "trackers",
 ]

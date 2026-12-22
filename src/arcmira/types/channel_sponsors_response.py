@@ -14,7 +14,7 @@ class ChannelSponsorsResponse(UniversalBaseModel):
     channel: ChannelSponsorsResponseChannel
     sponsors: typing.List[ChannelSponsor] = pydantic.Field()
     """
-    Recurring sponsors ordered by ad read count (descending).
+    Recurring sponsors, most ad reads first, a tie going to the name. Below Pro+, the three the channel's sponsors page on arcmira.com names.
     """
 
     meta: ChannelSponsorsResponseMeta

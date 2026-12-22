@@ -22,6 +22,11 @@ class ChannelSponsorsResponseMeta(UniversalBaseModel):
     Sponsors in the rollup at the applied threshold. Greater than count only when the plan gate cut the list to the free slice.
     """
 
+    ad_reads: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Present below Pro+: ad reads across every sponsor in the rollup.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

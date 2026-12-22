@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .channel_sponsor_receipt import ChannelSponsorReceipt
 from .channel_sponsor_sponsor_status import ChannelSponsorSponsorStatus
 from .entity_ref import EntityRef
 
@@ -33,6 +34,11 @@ class ChannelSponsor(UniversalBaseModel):
     sponsor_status: typing.Optional[ChannelSponsorSponsorStatus] = pydantic.Field(default=None)
     """
     Curated known-advertiser record for this sponsor/channel pair. Null unless the pair exists in the curated dataset.
+    """
+
+    receipt: typing.Optional[ChannelSponsorReceipt] = pydantic.Field(default=None)
+    """
+    Present below Pro+: one of this sponsor's ad reads on the channel, the newest your plan lists. Null when every read is newer than your plan's freshness window.
     """
 
     if IS_PYDANTIC_V2:

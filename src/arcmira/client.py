@@ -11,11 +11,14 @@ from .core.logging import LogConfig, Logger
 from .environment import ArcmiraEnvironment
 
 if typing.TYPE_CHECKING:
+    from .alerts.client import AlertsClient, AsyncAlertsClient
     from .channels.client import AsyncChannelsClient, ChannelsClient
     from .entities.client import AsyncEntitiesClient, EntitiesClient
     from .feedback.client import AsyncFeedbackClient, FeedbackClient
     from .health.client import AsyncHealthClient, HealthClient
+    from .ingest.client import AsyncIngestClient, IngestClient
     from .integrations.client import AsyncIntegrationsClient, IntegrationsClient
+    from .lists.client import AsyncListsClient, ListsClient
     from .me.client import AsyncMeClient, MeClient
     from .mentions.client import AsyncMentionsClient, MentionsClient
     from .monitors.client import AsyncMonitorsClient, MonitorsClient
@@ -117,7 +120,10 @@ class Arcmira:
         self._transcripts: typing.Optional[TranscriptsClient] = None
         self._channels: typing.Optional[ChannelsClient] = None
         self._monitors: typing.Optional[MonitorsClient] = None
+        self._alerts: typing.Optional[AlertsClient] = None
+        self._lists: typing.Optional[ListsClient] = None
         self._trackers: typing.Optional[TrackersClient] = None
+        self._ingest: typing.Optional[IngestClient] = None
         self._integrations: typing.Optional[IntegrationsClient] = None
 
     @property
@@ -193,12 +199,36 @@ class Arcmira:
         return self._monitors
 
     @property
+    def alerts(self):
+        if self._alerts is None:
+            from .alerts.client import AlertsClient  # noqa: E402
+
+            self._alerts = AlertsClient(client_wrapper=self._client_wrapper)
+        return self._alerts
+
+    @property
+    def lists(self):
+        if self._lists is None:
+            from .lists.client import ListsClient  # noqa: E402
+
+            self._lists = ListsClient(client_wrapper=self._client_wrapper)
+        return self._lists
+
+    @property
     def trackers(self):
         if self._trackers is None:
             from .trackers.client import TrackersClient  # noqa: E402
 
             self._trackers = TrackersClient(client_wrapper=self._client_wrapper)
         return self._trackers
+
+    @property
+    def ingest(self):
+        if self._ingest is None:
+            from .ingest.client import IngestClient  # noqa: E402
+
+            self._ingest = IngestClient(client_wrapper=self._client_wrapper)
+        return self._ingest
 
     @property
     def integrations(self):
@@ -323,7 +353,10 @@ class AsyncArcmira:
         self._transcripts: typing.Optional[AsyncTranscriptsClient] = None
         self._channels: typing.Optional[AsyncChannelsClient] = None
         self._monitors: typing.Optional[AsyncMonitorsClient] = None
+        self._alerts: typing.Optional[AsyncAlertsClient] = None
+        self._lists: typing.Optional[AsyncListsClient] = None
         self._trackers: typing.Optional[AsyncTrackersClient] = None
+        self._ingest: typing.Optional[AsyncIngestClient] = None
         self._integrations: typing.Optional[AsyncIntegrationsClient] = None
 
     @property
@@ -399,12 +432,36 @@ class AsyncArcmira:
         return self._monitors
 
     @property
+    def alerts(self):
+        if self._alerts is None:
+            from .alerts.client import AsyncAlertsClient  # noqa: E402
+
+            self._alerts = AsyncAlertsClient(client_wrapper=self._client_wrapper)
+        return self._alerts
+
+    @property
+    def lists(self):
+        if self._lists is None:
+            from .lists.client import AsyncListsClient  # noqa: E402
+
+            self._lists = AsyncListsClient(client_wrapper=self._client_wrapper)
+        return self._lists
+
+    @property
     def trackers(self):
         if self._trackers is None:
             from .trackers.client import AsyncTrackersClient  # noqa: E402
 
             self._trackers = AsyncTrackersClient(client_wrapper=self._client_wrapper)
         return self._trackers
+
+    @property
+    def ingest(self):
+        if self._ingest is None:
+            from .ingest.client import AsyncIngestClient  # noqa: E402
+
+            self._ingest = AsyncIngestClient(client_wrapper=self._client_wrapper)
+        return self._ingest
 
     @property
     def integrations(self):

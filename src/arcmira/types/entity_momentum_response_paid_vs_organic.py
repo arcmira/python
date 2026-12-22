@@ -8,12 +8,33 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 
 class EntityMomentumResponsePaidVsOrganic(UniversalBaseModel):
     """
-    Commercial split in window. Present only on a Pro+ plan; otherwise access names the gate.
+    Commercial split in window, by the classes GET /v1/recommendations uses: sponsored (an ad-style promotion heard at that moment: a paid sponsor read, promo code, affiliate plug, thanks for supplied goods or venue, or a show promoting its own product as an ad), organic (an unpaid personal recommendation), mention (a neutral commercial mention). Present only on a Pro+ plan; otherwise access names the gate.
     """
 
-    ad_reads: int
-    endorsements: int
-    organic: int
+    sponsored: int = pydantic.Field()
+    """
+    Sponsored recommendations in window: GET /v1/recommendations?class=sponsored with after and before set to window serves this many.
+    """
+
+    organic: int = pydantic.Field()
+    """
+    Organic recommendations in window, unpaid personal recommendations: GET /v1/recommendations?class=organic with the same window serves this many.
+    """
+
+    mention: int = pydantic.Field()
+    """
+    Neutral commercial mentions in window: GET /v1/recommendations?class=mention with the same window serves this many.
+    """
+
+    ad_reads: int = pydantic.Field()
+    """
+    Equals sponsored. The older name, kept for callers that read it.
+    """
+
+    endorsements: int = pydantic.Field()
+    """
+    Equals organic. The older name, kept for callers that read it.
+    """
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

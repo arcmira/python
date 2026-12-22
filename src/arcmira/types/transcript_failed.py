@@ -20,7 +20,7 @@ class TranscriptFailed(UniversalBaseModel):
 
     note: str = pydantic.Field()
     """
-    The next step. Read again with retry=true to start a new Premium transcript, or wait while the refund settles.
+    The next step. Read again with retry=true to start a new Arcmira transcript, or wait while the refund settles.
     """
 
     if IS_PYDANTIC_V2:

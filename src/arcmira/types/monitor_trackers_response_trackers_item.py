@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .monitor_trackers_response_trackers_item_kind import MonitorTrackersResponseTrackersItemKind
 
 
 class MonitorTrackersResponseTrackersItem(UniversalBaseModel):
@@ -19,7 +20,12 @@ class MonitorTrackersResponseTrackersItem(UniversalBaseModel):
 
     entity_type: str = pydantic.Field()
     """
-    Tracked entity type.
+    Tracked entity type, or filter for a monitor rule.
+    """
+
+    kind: MonitorTrackersResponseTrackersItemKind = pydantic.Field()
+    """
+    entity: the tracker follows one entity or exact name. filter: a monitor rule (POST /v1/monitors/{id}/rules); entity_name is a generated key and filters holds the rule definition.
     """
 
     display_name: str = pydantic.Field()

@@ -33,6 +33,21 @@ class TranscriptJobCharge(UniversalBaseModel):
     Where the credits came from. included is the plan's credits, on_demand is the on-demand budget, mixed is both. Present once the job is funded.
     """
 
+    covered_extra_credits: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Extra credits Arcmira covered on the house for a complimentary overshoot. Never billed or carried forward.
+    """
+
+    balance_after: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Remaining credit balance after a complimentary overshoot (0 until resets_at).
+    """
+
+    resets_at: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    UTC date (YYYY-MM-DD) when monthly plan credits reset after a complimentary overshoot.
+    """
+
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2
     else:

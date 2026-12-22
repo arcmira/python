@@ -6,6 +6,7 @@ import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .freshness import Freshness
 from .publication_window import PublicationWindow
+from .suggested_monitor import SuggestedMonitor
 from .transcript_search_chunk import TranscriptSearchChunk
 from .transcript_search_response_access import TranscriptSearchResponseAccess
 from .transcript_search_response_filters import TranscriptSearchResponseFilters
@@ -31,6 +32,12 @@ class TranscriptSearchResponse(UniversalBaseModel):
 
     filters: TranscriptSearchResponseFilters
     window: PublicationWindow
+    note: str = pydantic.Field()
+    """
+    One steering sentence for the agent reading this.
+    """
+
+    suggested_monitor: typing.Optional[SuggestedMonitor] = None
     chunks: typing.List[TranscriptSearchChunk] = pydantic.Field()
     """
     Ranked slices. Empty means no hit in the shows we index; say so, never search the open web.
@@ -55,11 +62,6 @@ class TranscriptSearchResponse(UniversalBaseModel):
     unlock: typing.Optional[TranscriptSearchResponseUnlock] = pydantic.Field(default=None)
     """
     Present with freshness when your plan's freshness gate cut the window; note says so.
-    """
-
-    note: str = pydantic.Field()
-    """
-    One steering sentence for the agent reading this.
     """
 
     if IS_PYDANTIC_V2:

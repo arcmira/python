@@ -4,6 +4,10 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .channel_sponsors_response_access_details_fits_in_plan import ChannelSponsorsResponseAccessDetailsFitsInPlan
+from .channel_sponsors_response_access_details_recommended_action import (
+    ChannelSponsorsResponseAccessDetailsRecommendedAction,
+)
 from .limit import Limit
 from .refused_quote import RefusedQuote
 
@@ -19,6 +23,22 @@ class ChannelSponsorsResponseAccessDetails(UniversalBaseModel):
     """
     On terms_acceptance_required: the page where the person accepts the updated Terms of Service. On terms_updated: the Terms of Service page.
     """
+
+    job_id: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    On quote_already_confirmed: the existing ingest job id to poll with GET /v1/ingest/jobs/{job_id}.
+    """
+
+    fits_in_plan: typing.Optional[ChannelSponsorsResponseAccessDetailsFitsInPlan] = pydantic.Field(default=None)
+    """
+    On batch ingest 402 refusals: the newest subset of videos that fits within your plan and on-demand budget.
+    """
+
+    recommended_action: typing.Optional[ChannelSponsorsResponseAccessDetailsRecommendedAction] = None
+    recovery_options: typing.Optional[typing.List[typing.Dict[str, typing.Any]]] = None
+    plan_math: typing.Optional[typing.Dict[str, typing.Any]] = None
+    scan_diagnostics: typing.Optional[typing.Dict[str, typing.Any]] = None
+    quote_budget: typing.Optional[typing.Dict[str, typing.Any]] = None
 
     if IS_PYDANTIC_V2:
         model_config: typing.ClassVar[pydantic.ConfigDict] = pydantic.ConfigDict(extra="allow", frozen=True)  # type: ignore # Pydantic v2

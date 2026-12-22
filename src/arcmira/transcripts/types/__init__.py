@@ -6,10 +6,14 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .get_transcripts_request_fields import GetTranscriptsRequestFields
     from .get_transcripts_request_quality import GetTranscriptsRequestQuality
+    from .search_transcripts_request_fields import SearchTranscriptsRequestFields
     from .search_transcripts_request_source import SearchTranscriptsRequestSource
 _dynamic_imports: typing.Dict[str, str] = {
+    "GetTranscriptsRequestFields": ".get_transcripts_request_fields",
     "GetTranscriptsRequestQuality": ".get_transcripts_request_quality",
+    "SearchTranscriptsRequestFields": ".search_transcripts_request_fields",
     "SearchTranscriptsRequestSource": ".search_transcripts_request_source",
 }
 
@@ -35,4 +39,9 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["GetTranscriptsRequestQuality", "SearchTranscriptsRequestSource"]
+__all__ = [
+    "GetTranscriptsRequestFields",
+    "GetTranscriptsRequestQuality",
+    "SearchTranscriptsRequestFields",
+    "SearchTranscriptsRequestSource",
+]

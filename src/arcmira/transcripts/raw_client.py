@@ -25,7 +25,9 @@ from ..types.transcript_request_list_response import TranscriptRequestListRespon
 from ..types.transcript_request_list_response_requests_item import TranscriptRequestListResponseRequestsItem
 from ..types.transcript_result import TranscriptResult
 from ..types.transcript_search_response import TranscriptSearchResponse
+from .types.get_transcripts_request_fields import GetTranscriptsRequestFields
 from .types.get_transcripts_request_quality import GetTranscriptsRequestQuality
+from .types.search_transcripts_request_fields import SearchTranscriptsRequestFields
 from .types.search_transcripts_request_source import SearchTranscriptsRequestSource
 from pydantic import ValidationError
 
@@ -37,7 +39,7 @@ class RawTranscriptsClient:
     def search(
         self,
         *,
-        q: str,
+        q: typing.Optional[str] = None,
         channel_ids: typing.Optional[str] = None,
         channel: typing.Optional[str] = None,
         entity_ids: typing.Optional[str] = None,
@@ -48,15 +50,16 @@ class RawTranscriptsClient:
         before: typing.Optional[str] = None,
         source: typing.Optional[SearchTranscriptsRequestSource] = None,
         limit: typing.Optional[int] = None,
+        fields: typing.Optional[SearchTranscriptsRequestFields] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[TranscriptSearchResponse]:
         """
-        Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
+        Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira on a plan without Arcmira transcript search filtering is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
 
         Parameters
         ----------
-        q : str
-            One topic or phrase. Do not concatenate unrelated names; make one call per topic.
+        q : typing.Optional[str]
+            One topic or phrase, or omit it for newest-first browse mode. Browse mode requires at least one narrowing filter such as about, by, entity_ids, channel_ids or channel.
 
         channel_ids : typing.Optional[str]
             Comma-separated YouTube channel ids (UC...), at most 8. Pass every show in scope unless drilling into one. Ids only: a name answers 400 id_required. Resolve names first with GET /v1/entities/resolve.
@@ -83,10 +86,13 @@ class RawTranscriptsClient:
             Only media published before this instant, so before=2026-09-02 includes all of 2026-09-01. An ISO 8601 date (2026-09-01) or datetime with offset (2026-09-01T00:00:00Z), read in UTC. The window is half-open: after is inclusive, before is exclusive.
 
         source : typing.Optional[SearchTranscriptsRequestSource]
-            Restrict to one transcript source class. arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid.
+            Restrict to one transcript source class: arcmira (speaker-labeled Arcmira transcripts), creator_captions, or third_party_quick. arcmira on a plan without Arcmira transcripts is refused with filter_requires_paid.
 
         limit : typing.Optional[int]
             Chunks to return, 1 to 20. Default 5.
+
+        fields : typing.Optional[SearchTranscriptsRequestFields]
+            compact omits redundant citation/label fields (cite_line, source_label, channel_page, speakers_by) and trims about[] to { id, name } to shrink agent payloads. Default full.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -111,6 +117,7 @@ class RawTranscriptsClient:
                 "before": before,
                 "source": source,
                 "limit": limit,
+                "fields": fields,
             },
             request_options=request_options,
         )
@@ -230,12 +237,14 @@ class RawTranscriptsClient:
         timestamps: typing.Optional[bool] = None,
         start: typing.Optional[float] = None,
         end: typing.Optional[float] = None,
+        max_chars: typing.Optional[int] = None,
+        fields: typing.Optional[GetTranscriptsRequestFields] = None,
         retry: typing.Optional[bool] = None,
         refresh: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> HttpResponse[TranscriptResult]:
         """
-        Caption reads use 4 credits per started 15 minutes. quality=premium is one read. An owned transcript answers 200 ready at no charge. Otherwise this call starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and answers 202 pending with the job and Retry-After until the transcript is ready. Read again after Retry-After; repeated reads join the same job and never charge twice. When the last Premium transcript for the video failed, the read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one. When the plan or the budget blocks, 403 paid_plan_required (with unlock) or 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit it met in limit, and nothing is charged. A default-premium account with nothing owned reads captions with a note. On captions, start and end set the billed window: 4 credits per started 15 minutes of end minus start. On Premium they only trim the returned content, and the charge is the whole video. language selects caption tracks, timestamps=false returns paragraphs. Premium lines carry speaker and index, and the body carries speakers and revision. language picks the language: language= returns the base transcript (base_language), and a language the transcript is not in returns it translated, line for line with the same timestamps and speakers. Captions offer only the languages YouTube makes available for the video (translation_languages), billed as a caption read; any other language is Premium: an owned Premium transcript in another language costs the Premium rate once per account and language.
+        Returns a speaker-labeled Arcmira transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers) by default on indexed videos, or raw YouTube captions (quality=youtube, no speaker labels, misspells ~1 in 5 proper names, 5 credits per started 5 minutes windowed). Arcmira transcripts use 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions with a note naming quality=arcmira and zero async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 pending with the job and Retry-After until ready; repeated reads join the same job and never charge twice. When the last Arcmira job for the video failed, the read answers 200 state failed with job and last_attempt and charges nothing; retry=true starts a new one. When the plan or budget blocks, 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit in limit, and nothing is charged. On YouTube captions, start and end set the billed window (5 credits per started 5 minutes of end minus start); on Arcmira they trim the returned content while the unlock covers the whole video. language selects caption tracks or translates line for line with matching timestamps and speakers; timestamps=false returns paragraphs. Arcmira lines carry speaker and index, and the body carries speakers and revision. YouTube captions offer only the languages YouTube makes available for the video (translation_languages); an owned Arcmira transcript in another language uses the Arcmira rate once per account and language.
 
         Parameters
         ----------
@@ -243,25 +252,31 @@ class RawTranscriptsClient:
             YouTube video id, 11 characters.
 
         quality : typing.Optional[GetTranscriptsRequestQuality]
-            captions reads creator or automatic captions at 4 credits per started 15 minutes. premium is one read. An owned transcript returns 200 state ready at no charge. Otherwise the read starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and returns 202 state pending with the job until it is ready. When the last Premium transcript for the video failed it answers 200 state failed and starts a new one only with retry=true. 402 quota_exceeded or spend_limit_exceeded and 403 paid_plan_required carry the price in quote. It never substitutes captions. Default captions unless changed in account settings.
+            arcmira (default on indexed videos) returns Arcmira's speaker-labeled transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers): 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions without starting an async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 state pending with the job until ready; when the last Arcmira job failed it answers 200 state failed and starts a new one only with retry=true. youtube reads raw YouTube captions (no speaker labels, misspells ~1 in 5 proper names) at 5 credits per started 5 minutes of the requested window.
 
         language : typing.Optional[str]
-            The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic caption track and asr-<code> a specific one. Every transcript has a base language, base_language in the response: the language of the original caption track, or the language a Premium transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. Captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a caption read of the window, 4 credits per started 15 minutes; any other code answers 400 invalid_query naming the Premium read. On a Premium transcript the account owns, each other language costs the Premium rate, 300 credits per started 15 minutes, once per account and language, and is free after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
+            The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic YouTube caption track and asr-<code> a specific one (with quality omitted, ASR-only selectors route to YouTube captions). Every transcript has a base language, base_language in the response: the language of the original caption track, or the language an Arcmira transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. YouTube captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a YouTube captions read of the window, 5 credits per started 5 minutes; any other code answers 400 invalid_query naming the Arcmira read. On an Arcmira transcript the account owns, each other language uses the Arcmira rate, 10 credits per started 5 minutes, once per account and language, and is 0 credits after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
 
         timestamps : typing.Optional[bool]
             false returns paragraphs[] of { start, text, speaker? } instead of lines[], for reading rather than citing. Default true.
 
         start : typing.Optional[float]
-            Window start in seconds from the beginning of the video. Send start and end together. On captions the window bills only its own started 15-minute blocks; on Premium it trims the returned content. An explicit Premium read is charged for the whole video from the account's plan credits and then its on-demand budget; a window does not reduce that charge.
+            Window start in seconds from the beginning of the video. May be sent alone (reads to the end of the video or until max_chars) or with end. On YouTube captions the window bills only its own started 5-minute blocks; on Arcmira it trims the returned content. An Arcmira unlock uses credits for the whole video from your plan and then your on-demand budget; a window does not reduce that charge.
 
         end : typing.Optional[float]
-            Window end in seconds, greater than start and no greater than the video duration. Send start and end together.
+            Window end in seconds, greater than start and no greater than the video duration. May be sent alone (starts at 0) or with start.
+
+        max_chars : typing.Optional[int]
+            Optional character budget (1,000 to 100,000) for server-side transcript pagination. When set, lines[] or paragraphs[] stops at the budget and the response includes pagination { next_start, has_more, total_chars, returned_chars }.
+
+        fields : typing.Optional[GetTranscriptsRequestFields]
+            compact omits the languages and translation_languages catalogs to shrink response payloads for agent reads. Default full.
 
         retry : typing.Optional[bool]
-            Premium only; captions with retry=true returns invalid_query. When the last Premium transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
+            Arcmira transcripts only; explicit quality=youtube with retry=true returns invalid_query. With quality omitted, retry=true is treated as an explicit Arcmira request. When the last Arcmira transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
 
         refresh : typing.Optional[bool]
-            Captions only; Premium with refresh=true returns invalid_query. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
+            YouTube captions only; explicit quality=arcmira with refresh=true returns invalid_query. With quality omitted, refresh=true routes to YouTube captions. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -269,7 +284,7 @@ class RawTranscriptsClient:
         Returns
         -------
         HttpResponse[TranscriptResult]
-            state ready: the transcript (video, quality, source, language, base_language, languages, translation_languages, lines or paragraphs, speakers and revision on Premium, rows_billed, as_of, note). state failed (Premium only): the last Premium transcript for this video failed; job and last_attempt say why, nothing was charged, and retry=true starts a new one.
+            state ready: the transcript (video, quality, source, language, base_language, languages, translation_languages, lines or paragraphs, speakers and revision on Arcmira transcripts, rows_billed, as_of, note). state failed (Arcmira only): the last Arcmira transcript for this video failed; job and last_attempt say why, nothing was charged, and retry=true starts a new one.
         """
         _response = self._client_wrapper.httpx_client.request(
             f"v1/transcripts/{encode_path_param(video_id)}",
@@ -280,6 +295,8 @@ class RawTranscriptsClient:
                 "timestamps": timestamps,
                 "start": start,
                 "end": end,
+                "max_chars": max_chars,
+                "fields": fields,
                 "retry": retry,
                 "refresh": refresh,
             },
@@ -396,7 +413,7 @@ class RawTranscriptsClient:
         self, video_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> HttpResponse[PremiumQuote]:
         """
-        Optional free quote: what a Premium read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
+        Optional free quote: what an Arcmira transcript read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
 
         Parameters
         ----------
@@ -510,7 +527,7 @@ class RawTranscriptsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> SyncPager[TranscriptRequestListResponseRequestsItem, TranscriptRequestListResponse]:
         """
-        Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is a Premium transcript job with its processing and billing state, a `status_url` for the Premium transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
+        Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is an Arcmira transcript job with its processing and billing state, a `status_url` for the Arcmira transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
 
         Parameters
         ----------
@@ -643,7 +660,7 @@ class AsyncRawTranscriptsClient:
     async def search(
         self,
         *,
-        q: str,
+        q: typing.Optional[str] = None,
         channel_ids: typing.Optional[str] = None,
         channel: typing.Optional[str] = None,
         entity_ids: typing.Optional[str] = None,
@@ -654,15 +671,16 @@ class AsyncRawTranscriptsClient:
         before: typing.Optional[str] = None,
         source: typing.Optional[SearchTranscriptsRequestSource] = None,
         limit: typing.Optional[int] = None,
+        fields: typing.Optional[SearchTranscriptsRequestFields] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[TranscriptSearchResponse]:
         """
-        Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
+        Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira on a plan without Arcmira transcript search filtering is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
 
         Parameters
         ----------
-        q : str
-            One topic or phrase. Do not concatenate unrelated names; make one call per topic.
+        q : typing.Optional[str]
+            One topic or phrase, or omit it for newest-first browse mode. Browse mode requires at least one narrowing filter such as about, by, entity_ids, channel_ids or channel.
 
         channel_ids : typing.Optional[str]
             Comma-separated YouTube channel ids (UC...), at most 8. Pass every show in scope unless drilling into one. Ids only: a name answers 400 id_required. Resolve names first with GET /v1/entities/resolve.
@@ -689,10 +707,13 @@ class AsyncRawTranscriptsClient:
             Only media published before this instant, so before=2026-09-02 includes all of 2026-09-01. An ISO 8601 date (2026-09-01) or datetime with offset (2026-09-01T00:00:00Z), read in UTC. The window is half-open: after is inclusive, before is exclusive.
 
         source : typing.Optional[SearchTranscriptsRequestSource]
-            Restrict to one transcript source class. arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid.
+            Restrict to one transcript source class: arcmira (speaker-labeled Arcmira transcripts), creator_captions, or third_party_quick. arcmira on a plan without Arcmira transcripts is refused with filter_requires_paid.
 
         limit : typing.Optional[int]
             Chunks to return, 1 to 20. Default 5.
+
+        fields : typing.Optional[SearchTranscriptsRequestFields]
+            compact omits redundant citation/label fields (cite_line, source_label, channel_page, speakers_by) and trims about[] to { id, name } to shrink agent payloads. Default full.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -717,6 +738,7 @@ class AsyncRawTranscriptsClient:
                 "before": before,
                 "source": source,
                 "limit": limit,
+                "fields": fields,
             },
             request_options=request_options,
         )
@@ -836,12 +858,14 @@ class AsyncRawTranscriptsClient:
         timestamps: typing.Optional[bool] = None,
         start: typing.Optional[float] = None,
         end: typing.Optional[float] = None,
+        max_chars: typing.Optional[int] = None,
+        fields: typing.Optional[GetTranscriptsRequestFields] = None,
         retry: typing.Optional[bool] = None,
         refresh: typing.Optional[bool] = None,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncHttpResponse[TranscriptResult]:
         """
-        Caption reads use 4 credits per started 15 minutes. quality=premium is one read. An owned transcript answers 200 ready at no charge. Otherwise this call starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and answers 202 pending with the job and Retry-After until the transcript is ready. Read again after Retry-After; repeated reads join the same job and never charge twice. When the last Premium transcript for the video failed, the read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one. When the plan or the budget blocks, 403 paid_plan_required (with unlock) or 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit it met in limit, and nothing is charged. A default-premium account with nothing owned reads captions with a note. On captions, start and end set the billed window: 4 credits per started 15 minutes of end minus start. On Premium they only trim the returned content, and the charge is the whole video. language selects caption tracks, timestamps=false returns paragraphs. Premium lines carry speaker and index, and the body carries speakers and revision. language picks the language: language= returns the base transcript (base_language), and a language the transcript is not in returns it translated, line for line with the same timestamps and speakers. Captions offer only the languages YouTube makes available for the video (translation_languages), billed as a caption read; any other language is Premium: an owned Premium transcript in another language costs the Premium rate once per account and language.
+        Returns a speaker-labeled Arcmira transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers) by default on indexed videos, or raw YouTube captions (quality=youtube, no speaker labels, misspells ~1 in 5 proper names, 5 credits per started 5 minutes windowed). Arcmira transcripts use 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions with a note naming quality=arcmira and zero async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 pending with the job and Retry-After until ready; repeated reads join the same job and never charge twice. When the last Arcmira job for the video failed, the read answers 200 state failed with job and last_attempt and charges nothing; retry=true starts a new one. When the plan or budget blocks, 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit in limit, and nothing is charged. On YouTube captions, start and end set the billed window (5 credits per started 5 minutes of end minus start); on Arcmira they trim the returned content while the unlock covers the whole video. language selects caption tracks or translates line for line with matching timestamps and speakers; timestamps=false returns paragraphs. Arcmira lines carry speaker and index, and the body carries speakers and revision. YouTube captions offer only the languages YouTube makes available for the video (translation_languages); an owned Arcmira transcript in another language uses the Arcmira rate once per account and language.
 
         Parameters
         ----------
@@ -849,25 +873,31 @@ class AsyncRawTranscriptsClient:
             YouTube video id, 11 characters.
 
         quality : typing.Optional[GetTranscriptsRequestQuality]
-            captions reads creator or automatic captions at 4 credits per started 15 minutes. premium is one read. An owned transcript returns 200 state ready at no charge. Otherwise the read starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and returns 202 state pending with the job until it is ready. When the last Premium transcript for the video failed it answers 200 state failed and starts a new one only with retry=true. 402 quota_exceeded or spend_limit_exceeded and 403 paid_plan_required carry the price in quote. It never substitutes captions. Default captions unless changed in account settings.
+            arcmira (default on indexed videos) returns Arcmira's speaker-labeled transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers): 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions without starting an async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 state pending with the job until ready; when the last Arcmira job failed it answers 200 state failed and starts a new one only with retry=true. youtube reads raw YouTube captions (no speaker labels, misspells ~1 in 5 proper names) at 5 credits per started 5 minutes of the requested window.
 
         language : typing.Optional[str]
-            The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic caption track and asr-<code> a specific one. Every transcript has a base language, base_language in the response: the language of the original caption track, or the language a Premium transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. Captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a caption read of the window, 4 credits per started 15 minutes; any other code answers 400 invalid_query naming the Premium read. On a Premium transcript the account owns, each other language costs the Premium rate, 300 credits per started 15 minutes, once per account and language, and is free after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
+            The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic YouTube caption track and asr-<code> a specific one (with quality omitted, ASR-only selectors route to YouTube captions). Every transcript has a base language, base_language in the response: the language of the original caption track, or the language an Arcmira transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. YouTube captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a YouTube captions read of the window, 5 credits per started 5 minutes; any other code answers 400 invalid_query naming the Arcmira read. On an Arcmira transcript the account owns, each other language uses the Arcmira rate, 10 credits per started 5 minutes, once per account and language, and is 0 credits after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
 
         timestamps : typing.Optional[bool]
             false returns paragraphs[] of { start, text, speaker? } instead of lines[], for reading rather than citing. Default true.
 
         start : typing.Optional[float]
-            Window start in seconds from the beginning of the video. Send start and end together. On captions the window bills only its own started 15-minute blocks; on Premium it trims the returned content. An explicit Premium read is charged for the whole video from the account's plan credits and then its on-demand budget; a window does not reduce that charge.
+            Window start in seconds from the beginning of the video. May be sent alone (reads to the end of the video or until max_chars) or with end. On YouTube captions the window bills only its own started 5-minute blocks; on Arcmira it trims the returned content. An Arcmira unlock uses credits for the whole video from your plan and then your on-demand budget; a window does not reduce that charge.
 
         end : typing.Optional[float]
-            Window end in seconds, greater than start and no greater than the video duration. Send start and end together.
+            Window end in seconds, greater than start and no greater than the video duration. May be sent alone (starts at 0) or with start.
+
+        max_chars : typing.Optional[int]
+            Optional character budget (1,000 to 100,000) for server-side transcript pagination. When set, lines[] or paragraphs[] stops at the budget and the response includes pagination { next_start, has_more, total_chars, returned_chars }.
+
+        fields : typing.Optional[GetTranscriptsRequestFields]
+            compact omits the languages and translation_languages catalogs to shrink response payloads for agent reads. Default full.
 
         retry : typing.Optional[bool]
-            Premium only; captions with retry=true returns invalid_query. When the last Premium transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
+            Arcmira transcripts only; explicit quality=youtube with retry=true returns invalid_query. With quality omitted, retry=true is treated as an explicit Arcmira request. When the last Arcmira transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
 
         refresh : typing.Optional[bool]
-            Captions only; Premium with refresh=true returns invalid_query. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
+            YouTube captions only; explicit quality=arcmira with refresh=true returns invalid_query. With quality omitted, refresh=true routes to YouTube captions. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -875,7 +905,7 @@ class AsyncRawTranscriptsClient:
         Returns
         -------
         AsyncHttpResponse[TranscriptResult]
-            state ready: the transcript (video, quality, source, language, base_language, languages, translation_languages, lines or paragraphs, speakers and revision on Premium, rows_billed, as_of, note). state failed (Premium only): the last Premium transcript for this video failed; job and last_attempt say why, nothing was charged, and retry=true starts a new one.
+            state ready: the transcript (video, quality, source, language, base_language, languages, translation_languages, lines or paragraphs, speakers and revision on Arcmira transcripts, rows_billed, as_of, note). state failed (Arcmira only): the last Arcmira transcript for this video failed; job and last_attempt say why, nothing was charged, and retry=true starts a new one.
         """
         _response = await self._client_wrapper.httpx_client.request(
             f"v1/transcripts/{encode_path_param(video_id)}",
@@ -886,6 +916,8 @@ class AsyncRawTranscriptsClient:
                 "timestamps": timestamps,
                 "start": start,
                 "end": end,
+                "max_chars": max_chars,
+                "fields": fields,
                 "retry": retry,
                 "refresh": refresh,
             },
@@ -1002,7 +1034,7 @@ class AsyncRawTranscriptsClient:
         self, video_id: str, *, request_options: typing.Optional[RequestOptions] = None
     ) -> AsyncHttpResponse[PremiumQuote]:
         """
-        Optional free quote: what a Premium read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
+        Optional free quote: what an Arcmira transcript read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
 
         Parameters
         ----------
@@ -1116,7 +1148,7 @@ class AsyncRawTranscriptsClient:
         request_options: typing.Optional[RequestOptions] = None,
     ) -> AsyncPager[TranscriptRequestListResponseRequestsItem, TranscriptRequestListResponse]:
         """
-        Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is a Premium transcript job with its processing and billing state, a `status_url` for the Premium transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
+        Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is an Arcmira transcript job with its processing and billing state, a `status_url` for the Arcmira transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
 
         Parameters
         ----------

@@ -2,4 +2,4 @@
 
 import typing
 
-GetTranscriptsRequestQuality = typing.Union[typing.Literal["captions", "premium"], typing.Any]
+GetTranscriptsRequestQuality = typing.Union[typing.Literal["arcmira", "youtube"], typing.Any]

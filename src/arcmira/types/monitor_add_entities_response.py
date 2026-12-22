@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .monitor_add_entities_response_access import MonitorAddEntitiesResponseAccess
 from .monitor_entity_result import MonitorEntityResult
 
 
@@ -16,6 +17,11 @@ class MonitorAddEntitiesResponse(UniversalBaseModel):
     results: typing.List[MonitorEntityResult] = pydantic.Field()
     """
     One result per distinct requested entity id, then one per distinct requested name, each in request order.
+    """
+
+    access: typing.Optional[MonitorAddEntitiesResponseAccess] = pydantic.Field(default=None)
+    """
+    Present when a result carries tracker_limit_reached: code tracker_limit_reached, a message naming what the plan holds and the plan above it, and unlock with the url that starts that plan.
     """
 
     if IS_PYDANTIC_V2:

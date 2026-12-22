@@ -11,8 +11,10 @@ from .caption_track import CaptionTrack
 from .transcript_failed_last_attempt import TranscriptFailedLastAttempt
 from .transcript_failed_quality import TranscriptFailedQuality
 from .transcript_job import TranscriptJob
+from .transcript_pending_charge import TranscriptPendingCharge
 from .transcript_pending_quality import TranscriptPendingQuality
 from .transcript_response_access import TranscriptResponseAccess
+from .transcript_response_charge import TranscriptResponseCharge
 from .transcript_response_lines_item import TranscriptResponseLinesItem
 from .transcript_response_paragraphs_item import TranscriptResponseParagraphsItem
 from .transcript_response_quality import TranscriptResponseQuality
@@ -29,6 +31,7 @@ class TranscriptResult_Ready(UniversalBaseModel):
     source: TranscriptResponseSource
     language: str
     base_language: str
+    charge: typing.Optional[TranscriptResponseCharge] = None
     languages: typing.List[CaptionTrack]
     translation_languages: typing.List[str]
     lines: typing.Optional[typing.List[TranscriptResponseLinesItem]] = None
@@ -36,7 +39,7 @@ class TranscriptResult_Ready(UniversalBaseModel):
     speakers: typing.Optional[typing.List[TranscriptResponseSpeakersItem]] = None
     revision: typing.Optional[str] = None
     range: typing.Optional[TranscriptResponseRange] = None
-    rows_billed: int
+    rows_billed: float
     as_of: typing.Optional[str] = None
     premium_job: typing.Optional[TranscriptJob] = None
     access: typing.Optional[TranscriptResponseAccess] = None
@@ -74,6 +77,8 @@ class TranscriptResult_Pending(UniversalBaseModel):
     state: typing.Literal["pending"] = "pending"
     quality: TranscriptPendingQuality
     video_id: str
+    charge: typing.Optional[TranscriptPendingCharge] = None
+    note: typing.Optional[str] = None
     job: TranscriptJob
 
     if IS_PYDANTIC_V2:

@@ -21,7 +21,7 @@ class FixedDatetime(datetime):
 
 
 class ReadmeTests(unittest.TestCase):
-    def test_examples_return_quotes_captions_and_attached_tracker(self):
+    def test_examples_return_quotes_transcript_and_attached_tracker(self):
         requests = []
         routes = {
             ('GET', '/v1/search'): 'search',
@@ -93,3 +93,11 @@ class ReadmeTests(unittest.TestCase):
         self.assertEqual([dict(r.url.params) for r in requests[1:]], expected)
         self.assertEqual(output.getvalue().count('TSMC on air'), 6)
         self.assertEqual(output.getvalue().count('https://arcmira.com/watch?v=dQw4w9WgXcQ&t=1'), 6)
+
+    def test_docs_use_canonical_arcmira_transcript_copy(self):
+        for name in ('README.md', 'GUIDE.md', 'llms.txt'):
+            text = (ROOT / name).read_text()
+            self.assertNotIn('Arcmira Premium', text, name)
+            self.assertNotIn('Premium transcript', text, name)
+            self.assertNotIn('quality="premium"', text, name)
+            self.assertNotIn('quality="captions"', text, name)

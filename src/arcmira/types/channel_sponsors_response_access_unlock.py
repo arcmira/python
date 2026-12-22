@@ -5,6 +5,7 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .channel_sponsors_response_access_unlock_action import ChannelSponsorsResponseAccessUnlockAction
+from .channel_sponsors_response_access_unlock_offer import ChannelSponsorsResponseAccessUnlockOffer
 
 
 class ChannelSponsorsResponseAccessUnlock(UniversalBaseModel):
@@ -22,9 +23,9 @@ class ChannelSponsorsResponseAccessUnlock(UniversalBaseModel):
     Absolute upgrade or sign-up URL carrying its ?src= attribution. Use it verbatim.
     """
 
-    offer: typing.Optional[typing.Any] = pydantic.Field(default=None)
+    offer: typing.Optional[ChannelSponsorsResponseAccessUnlockOffer] = pydantic.Field(default=None)
     """
-    Reserved for the agent-discount offer. Always null today.
+    Trial and plan facts when an eligible offer exists.
     """
 
     action: typing.Optional[ChannelSponsorsResponseAccessUnlockAction] = pydantic.Field(default=None)

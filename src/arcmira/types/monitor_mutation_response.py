@@ -4,6 +4,7 @@ import typing
 
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
+from .monitor_mutation_response_default_destination import MonitorMutationResponseDefaultDestination
 from .monitor_mutation_response_monitor import MonitorMutationResponseMonitor
 
 
@@ -11,7 +12,12 @@ class MonitorMutationResponse(UniversalBaseModel):
     monitor: MonitorMutationResponseMonitor
     message: str = pydantic.Field()
     """
-    Human-readable confirmation.
+    Human-readable confirmation. On a create that names no destination it also says where alerts will go, or that the monitor delivers nowhere.
+    """
+
+    default_destination: typing.Optional[MonitorMutationResponseDefaultDestination] = pydantic.Field(default=None)
+    """
+    Present on a create that named no destination field, so alerts go to the caller's own verified address. Tell the user. To change it, set notify_emails, notify_slack or notify_webhook with webhook_url. To stop alerts, pause the monitor. An update never sets it.
     """
 
     if IS_PYDANTIC_V2:

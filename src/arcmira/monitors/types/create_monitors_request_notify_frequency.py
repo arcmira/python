@@ -2,4 +2,6 @@
 
 import typing
 
-CreateMonitorsRequestNotifyFrequency = typing.Union[typing.Literal["realtime", "hourly", "daily"], typing.Any]
+CreateMonitorsRequestNotifyFrequency = typing.Union[
+    typing.Literal["realtime", "instant", "hourly", "daily", "weekly", "custom"], typing.Any
+]

@@ -18,7 +18,7 @@ class PremiumQuote(UniversalBaseModel):
     eligible: bool
     upgrade: typing.Optional[PremiumQuoteUpgrade] = pydantic.Field(default=None)
     """
-    Present when eligible is false. Names the plan that includes Premium transcripts, as a button label and an absolute link to its checkout.
+    Present when eligible is false. Names the plan that includes Arcmira transcripts, as a button label and an absolute link to its checkout.
     """
 
     quote: TranscriptQuote
@@ -31,7 +31,7 @@ class PremiumQuote(UniversalBaseModel):
     max_on_demand_cents: float
     on_demand_cents_per_unit: float = pydantic.Field()
     """
-    What one unit of charge.unit costs as on-demand usage, in US cents: 0.2 a credit ($0.002).
+    What one unit of charge.unit costs as on-demand usage, in US cents: 0.13 a credit ($0.0013) on Pro/Pro+ and 0.10 a credit ($0.001) on Ultra.
     """
 
     refund_policy: str

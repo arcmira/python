@@ -11,7 +11,7 @@ class ChannelCoverageResponseChannelSourceMix(UniversalBaseModel):
     searchable_videos split by transcript source class.
     """
 
-    arcmira_premium: int
+    arcmira: int
     creator_captions: int
     third_party_quick: int
 

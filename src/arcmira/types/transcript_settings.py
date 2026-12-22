@@ -14,7 +14,7 @@ class TranscriptSettings(UniversalBaseModel):
 
     quality: TranscriptSettingsQuality = pydantic.Field()
     """
-    Default transcript quality. Platform default: captions.
+    Default transcript quality. Platform default: arcmira.
     """
 
     language: str = pydantic.Field()

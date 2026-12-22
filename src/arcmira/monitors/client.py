@@ -11,12 +11,17 @@ from ..types.monitor_list_response import MonitorListResponse
 from ..types.monitor_mutation_response import MonitorMutationResponse
 from ..types.webhook_secret_rotate_response import WebhookSecretRotateResponse
 from .raw_client import AsyncRawMonitorsClient, RawMonitorsClient
+from .types.create_monitors_request_digest_day import CreateMonitorsRequestDigestDay
+from .types.create_monitors_request_digest_interval_unit import CreateMonitorsRequestDigestIntervalUnit
 from .types.create_monitors_request_notify_frequency import CreateMonitorsRequestNotifyFrequency
+from .types.update_monitors_request_digest_day import UpdateMonitorsRequestDigestDay
+from .types.update_monitors_request_digest_interval_unit import UpdateMonitorsRequestDigestIntervalUnit
 from .types.update_monitors_request_notify_frequency import UpdateMonitorsRequestNotifyFrequency
 
 if typing.TYPE_CHECKING:
     from .alerts.client import AlertsClient, AsyncAlertsClient
     from .entities.client import AsyncEntitiesClient, EntitiesClient
+    from .rules.client import AsyncRulesClient, RulesClient
     from .trackers.client import AsyncTrackersClient, TrackersClient
 # this is used as the default value for optional parameters
 OMIT = typing.cast(typing.Any, ...)
@@ -29,6 +34,7 @@ class MonitorsClient:
         self._trackers: typing.Optional[TrackersClient] = None
         self._alerts: typing.Optional[AlertsClient] = None
         self._entities: typing.Optional[EntitiesClient] = None
+        self._rules: typing.Optional[RulesClient] = None
 
     @property
     def with_raw_response(self) -> RawMonitorsClient:
@@ -74,17 +80,20 @@ class MonitorsClient:
         idempotency_key: typing.Optional[str] = None,
         notify_emails: typing.Optional[typing.Sequence[str]] = OMIT,
         notify_frequency: typing.Optional[CreateMonitorsRequestNotifyFrequency] = OMIT,
-        digest_day: typing.Optional[str] = OMIT,
+        digest_day: typing.Optional[CreateMonitorsRequestDigestDay] = OMIT,
         digest_time: typing.Optional[str] = OMIT,
+        digest_interval_unit: typing.Optional[CreateMonitorsRequestDigestIntervalUnit] = OMIT,
+        digest_interval_value: typing.Optional[float] = OMIT,
         notify_webhook: typing.Optional[bool] = OMIT,
         webhook_url: typing.Optional[str] = OMIT,
         notify_slack: typing.Optional[bool] = OMIT,
         slack_integration_id: typing.Optional[str] = OMIT,
         slack_channel_id: typing.Optional[str] = OMIT,
+        trackers_needed: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> MonitorMutationResponse:
         """
-        Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending.
+        Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending. A create that sends none of notify_emails, notify_slack, notify_webhook, webhook_url, slack_integration_id or slack_channel_id emails alerts to the caller's own verified address and names it in default_destination. Send notify_emails: [] to create a monitor with no destination; its alerts are then read with GET /v1/monitors/{id}/alerts, and the message says so.
 
         Parameters
         ----------
@@ -95,16 +104,22 @@ class MonitorsClient:
             One key per intent, 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Keys are scoped to the account, credential and resource family. The same key and normalized method, path and body returns the committed response with Idempotency-Replayed: true. A changed intent within the same family returns 409 idempotency_conflict. Monitor and tracker families have independent namespaces. Secret recovery is limited as described by the operation.
 
         notify_emails : typing.Optional[typing.Sequence[str]]
-            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
         notify_frequency : typing.Optional[CreateMonitorsRequestNotifyFrequency]
-            Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+            Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
-        digest_day : typing.Optional[str]
-            Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+        digest_day : typing.Optional[CreateMonitorsRequestDigestDay]
+            Digest day of week. Default monday. Used by weekly digests.
 
         digest_time : typing.Optional[str]
-            Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+            Digest send time as HH:MM UTC. Default 09:00.
+
+        digest_interval_unit : typing.Optional[CreateMonitorsRequestDigestIntervalUnit]
+            For custom cadence, interval unit.
+
+        digest_interval_value : typing.Optional[float]
+            For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
         notify_webhook : typing.Optional[bool]
             Enable HMAC-signed webhook delivery (paid plans). When enabled together with webhook_url, the response returns the signing secret (monitor.webhook_secret), recoverable with the original Idempotency-Key during the valid recovery window. PATCHing true also re-enables an auto-disabled webhook and resets its failure counter.
@@ -120,6 +135,9 @@ class MonitorsClient:
 
         slack_channel_id : typing.Optional[str]
             Slack channel id to deliver to.
+
+        trackers_needed : typing.Optional[int]
+            The new trackers this monitor is made to hold, for a create followed by POST /v1/monitors/{id}/entities. When the plan has fewer free trackers than this, the create answers 403 tracker_limit_reached with unlock and makes no monitor. Omitted: no check. Create only.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -148,11 +166,14 @@ class MonitorsClient:
             notify_frequency=notify_frequency,
             digest_day=digest_day,
             digest_time=digest_time,
+            digest_interval_unit=digest_interval_unit,
+            digest_interval_value=digest_interval_value,
             notify_webhook=notify_webhook,
             webhook_url=webhook_url,
             notify_slack=notify_slack,
             slack_integration_id=slack_integration_id,
             slack_channel_id=slack_channel_id,
+            trackers_needed=trackers_needed,
             request_options=request_options,
         )
         return _response.data
@@ -206,8 +227,10 @@ class MonitorsClient:
         name: typing.Optional[str] = OMIT,
         notify_emails: typing.Optional[typing.Sequence[str]] = OMIT,
         notify_frequency: typing.Optional[UpdateMonitorsRequestNotifyFrequency] = OMIT,
-        digest_day: typing.Optional[str] = OMIT,
+        digest_day: typing.Optional[UpdateMonitorsRequestDigestDay] = OMIT,
         digest_time: typing.Optional[str] = OMIT,
+        digest_interval_unit: typing.Optional[UpdateMonitorsRequestDigestIntervalUnit] = OMIT,
+        digest_interval_value: typing.Optional[float] = OMIT,
         notify_webhook: typing.Optional[bool] = OMIT,
         webhook_url: typing.Optional[str] = OMIT,
         notify_slack: typing.Optional[bool] = OMIT,
@@ -231,16 +254,22 @@ class MonitorsClient:
             Display name (1-100 characters). Required on create.
 
         notify_emails : typing.Optional[typing.Sequence[str]]
-            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
         notify_frequency : typing.Optional[UpdateMonitorsRequestNotifyFrequency]
-            Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+            Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
-        digest_day : typing.Optional[str]
-            Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+        digest_day : typing.Optional[UpdateMonitorsRequestDigestDay]
+            Digest day of week. Default monday. Used by weekly digests.
 
         digest_time : typing.Optional[str]
-            Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+            Digest send time as HH:MM UTC. Default 09:00.
+
+        digest_interval_unit : typing.Optional[UpdateMonitorsRequestDigestIntervalUnit]
+            For custom cadence, interval unit.
+
+        digest_interval_value : typing.Optional[float]
+            For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
         notify_webhook : typing.Optional[bool]
             Enable HMAC-signed webhook delivery (paid plans). When enabled together with webhook_url, the response returns the signing secret (monitor.webhook_secret), recoverable with the original Idempotency-Key during the valid recovery window. PATCHing true also re-enables an auto-disabled webhook and resets its failure counter.
@@ -288,6 +317,8 @@ class MonitorsClient:
             notify_frequency=notify_frequency,
             digest_day=digest_day,
             digest_time=digest_time,
+            digest_interval_unit=digest_interval_unit,
+            digest_interval_value=digest_interval_value,
             notify_webhook=notify_webhook,
             webhook_url=webhook_url,
             notify_slack=notify_slack,
@@ -365,6 +396,14 @@ class MonitorsClient:
             self._entities = EntitiesClient(client_wrapper=self._client_wrapper)
         return self._entities
 
+    @property
+    def rules(self):
+        if self._rules is None:
+            from .rules.client import RulesClient  # noqa: E402
+
+            self._rules = RulesClient(client_wrapper=self._client_wrapper)
+        return self._rules
+
 
 class AsyncMonitorsClient:
     def __init__(self, *, client_wrapper: AsyncClientWrapper):
@@ -373,6 +412,7 @@ class AsyncMonitorsClient:
         self._trackers: typing.Optional[AsyncTrackersClient] = None
         self._alerts: typing.Optional[AsyncAlertsClient] = None
         self._entities: typing.Optional[AsyncEntitiesClient] = None
+        self._rules: typing.Optional[AsyncRulesClient] = None
 
     @property
     def with_raw_response(self) -> AsyncRawMonitorsClient:
@@ -426,17 +466,20 @@ class AsyncMonitorsClient:
         idempotency_key: typing.Optional[str] = None,
         notify_emails: typing.Optional[typing.Sequence[str]] = OMIT,
         notify_frequency: typing.Optional[CreateMonitorsRequestNotifyFrequency] = OMIT,
-        digest_day: typing.Optional[str] = OMIT,
+        digest_day: typing.Optional[CreateMonitorsRequestDigestDay] = OMIT,
         digest_time: typing.Optional[str] = OMIT,
+        digest_interval_unit: typing.Optional[CreateMonitorsRequestDigestIntervalUnit] = OMIT,
+        digest_interval_value: typing.Optional[float] = OMIT,
         notify_webhook: typing.Optional[bool] = OMIT,
         webhook_url: typing.Optional[str] = OMIT,
         notify_slack: typing.Optional[bool] = OMIT,
         slack_integration_id: typing.Optional[str] = OMIT,
         slack_channel_id: typing.Optional[str] = OMIT,
+        trackers_needed: typing.Optional[int] = OMIT,
         request_options: typing.Optional[RequestOptions] = None,
     ) -> MonitorMutationResponse:
         """
-        Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending.
+        Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending. A create that sends none of notify_emails, notify_slack, notify_webhook, webhook_url, slack_integration_id or slack_channel_id emails alerts to the caller's own verified address and names it in default_destination. Send notify_emails: [] to create a monitor with no destination; its alerts are then read with GET /v1/monitors/{id}/alerts, and the message says so.
 
         Parameters
         ----------
@@ -447,16 +490,22 @@ class AsyncMonitorsClient:
             One key per intent, 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Keys are scoped to the account, credential and resource family. The same key and normalized method, path and body returns the committed response with Idempotency-Replayed: true. A changed intent within the same family returns 409 idempotency_conflict. Monitor and tracker families have independent namespaces. Secret recovery is limited as described by the operation.
 
         notify_emails : typing.Optional[typing.Sequence[str]]
-            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
         notify_frequency : typing.Optional[CreateMonitorsRequestNotifyFrequency]
-            Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+            Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
-        digest_day : typing.Optional[str]
-            Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+        digest_day : typing.Optional[CreateMonitorsRequestDigestDay]
+            Digest day of week. Default monday. Used by weekly digests.
 
         digest_time : typing.Optional[str]
-            Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+            Digest send time as HH:MM UTC. Default 09:00.
+
+        digest_interval_unit : typing.Optional[CreateMonitorsRequestDigestIntervalUnit]
+            For custom cadence, interval unit.
+
+        digest_interval_value : typing.Optional[float]
+            For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
         notify_webhook : typing.Optional[bool]
             Enable HMAC-signed webhook delivery (paid plans). When enabled together with webhook_url, the response returns the signing secret (monitor.webhook_secret), recoverable with the original Idempotency-Key during the valid recovery window. PATCHing true also re-enables an auto-disabled webhook and resets its failure counter.
@@ -472,6 +521,9 @@ class AsyncMonitorsClient:
 
         slack_channel_id : typing.Optional[str]
             Slack channel id to deliver to.
+
+        trackers_needed : typing.Optional[int]
+            The new trackers this monitor is made to hold, for a create followed by POST /v1/monitors/{id}/entities. When the plan has fewer free trackers than this, the create answers 403 tracker_limit_reached with unlock and makes no monitor. Omitted: no check. Create only.
 
         request_options : typing.Optional[RequestOptions]
             Request-specific configuration.
@@ -508,11 +560,14 @@ class AsyncMonitorsClient:
             notify_frequency=notify_frequency,
             digest_day=digest_day,
             digest_time=digest_time,
+            digest_interval_unit=digest_interval_unit,
+            digest_interval_value=digest_interval_value,
             notify_webhook=notify_webhook,
             webhook_url=webhook_url,
             notify_slack=notify_slack,
             slack_integration_id=slack_integration_id,
             slack_channel_id=slack_channel_id,
+            trackers_needed=trackers_needed,
             request_options=request_options,
         )
         return _response.data
@@ -574,8 +629,10 @@ class AsyncMonitorsClient:
         name: typing.Optional[str] = OMIT,
         notify_emails: typing.Optional[typing.Sequence[str]] = OMIT,
         notify_frequency: typing.Optional[UpdateMonitorsRequestNotifyFrequency] = OMIT,
-        digest_day: typing.Optional[str] = OMIT,
+        digest_day: typing.Optional[UpdateMonitorsRequestDigestDay] = OMIT,
         digest_time: typing.Optional[str] = OMIT,
+        digest_interval_unit: typing.Optional[UpdateMonitorsRequestDigestIntervalUnit] = OMIT,
+        digest_interval_value: typing.Optional[float] = OMIT,
         notify_webhook: typing.Optional[bool] = OMIT,
         webhook_url: typing.Optional[str] = OMIT,
         notify_slack: typing.Optional[bool] = OMIT,
@@ -599,16 +656,22 @@ class AsyncMonitorsClient:
             Display name (1-100 characters). Required on create.
 
         notify_emails : typing.Optional[typing.Sequence[str]]
-            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+            Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
         notify_frequency : typing.Optional[UpdateMonitorsRequestNotifyFrequency]
-            Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+            Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
-        digest_day : typing.Optional[str]
-            Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+        digest_day : typing.Optional[UpdateMonitorsRequestDigestDay]
+            Digest day of week. Default monday. Used by weekly digests.
 
         digest_time : typing.Optional[str]
-            Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+            Digest send time as HH:MM UTC. Default 09:00.
+
+        digest_interval_unit : typing.Optional[UpdateMonitorsRequestDigestIntervalUnit]
+            For custom cadence, interval unit.
+
+        digest_interval_value : typing.Optional[float]
+            For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
         notify_webhook : typing.Optional[bool]
             Enable HMAC-signed webhook delivery (paid plans). When enabled together with webhook_url, the response returns the signing secret (monitor.webhook_secret), recoverable with the original Idempotency-Key during the valid recovery window. PATCHing true also re-enables an auto-disabled webhook and resets its failure counter.
@@ -664,6 +727,8 @@ class AsyncMonitorsClient:
             notify_frequency=notify_frequency,
             digest_day=digest_day,
             digest_time=digest_time,
+            digest_interval_unit=digest_interval_unit,
+            digest_interval_value=digest_interval_value,
             notify_webhook=notify_webhook,
             webhook_url=webhook_url,
             notify_slack=notify_slack,
@@ -748,3 +813,11 @@ class AsyncMonitorsClient:
 
             self._entities = AsyncEntitiesClient(client_wrapper=self._client_wrapper)
         return self._entities
+
+    @property
+    def rules(self):
+        if self._rules is None:
+            from .rules.client import AsyncRulesClient  # noqa: E402
+
+            self._rules = AsyncRulesClient(client_wrapper=self._client_wrapper)
+        return self._rules

@@ -21,7 +21,7 @@ class MonitorEntityResult(UniversalBaseModel):
 
     type: typing.Optional[MonitorEntityResultType] = pydantic.Field(default=None)
     """
-    The type as requested, org read as organization. Present on a names result.
+    The type as requested, company and org read as organization. Present on a names result.
     """
 
     canonical_entity_id: typing.Optional[str] = pydantic.Field(default=None)
@@ -46,7 +46,7 @@ class MonitorEntityResult(UniversalBaseModel):
 
     reason: typing.Optional[MonitorEntityResultReason] = pydantic.Field(default=None)
     """
-    Why attached is false. Values: entity_not_found (no entity has this id), entity_type_not_trackable (only person, organization, product, topic and channel entities can be tracked), tracker_limit_reached (the plan allows no more trackers; upgrade the plan for more), tracked_in_another_monitor (the account already follows this entity in current_monitor_id; it was left there, so move it with POST /v1/monitors/{id}/trackers if the user wants). A names result can only carry tracker_limit_reached or tracked_in_another_monitor.
+    Why attached is false. Values: entity_not_found (no entity has this id), entity_type_not_trackable (only person, organization, product, topic and channel entities can be tracked), tracker_limit_reached (the plan allows no more trackers; access holds the plan above it and unlock.url), tracked_in_another_monitor (the account already follows this entity in current_monitor_id; it was left there, so move it with POST /v1/monitors/{id}/trackers if the user wants). A names result can only carry tracker_limit_reached or tracked_in_another_monitor.
     """
 
     current_monitor_id: typing.Optional[str] = pydantic.Field(default=None)

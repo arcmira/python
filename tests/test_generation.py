@@ -58,6 +58,7 @@ class GenerationTests(unittest.TestCase):
         for path in expected:
             pagination = self.prepared['paths'][path]['get']['x-fern-pagination']
             self.assertEqual((pagination['cursor'], pagination['next_cursor']), ('$request.cursor', '$response.next_cursor'))
+        self.assertIn('shows', self.prepared['components']['schemas']['RecommendationListResponse']['properties'])
 
     def test_every_operation_gets_its_name_from_method_names(self):
         for path, method, op in operations(self.prepared):

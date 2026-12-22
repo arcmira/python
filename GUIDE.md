@@ -14,7 +14,7 @@ uv add arcmira
 
 Set `ARCMIRA_API_KEY` before you import the client, or pass `api_key` to it.
 
-[Investigate a research question](#investigate-a-research-question-with-youtube-video-and-podcast-transcript-search) · [Read a Premium transcript](#premium-transcripts) · [SDK building blocks](#arcmira-sdk-building-blocks)
+[Investigate a research question](#investigate-a-research-question-with-youtube-video-and-podcast-transcript-search) · [Read an Arcmira transcript](#arcmira-transcripts) · [SDK building blocks](#arcmira-sdk-building-blocks)
 
 ## Investigate a research question with YouTube video and podcast transcript search
 
@@ -83,7 +83,7 @@ Apollo, and they're the ones that are financing it.
 Video:      Why AI Demand Is Outrunning Compute Supply
 Channel:    a16z
 Published:  2026-08-31
-Transcript: Arcmira Premium
+Transcript: Arcmira
 Watch:      https://arcmira.com/watch?v=FGC4ofTcg2k&t=760
 --
 ```
@@ -92,7 +92,7 @@ Watch:      https://arcmira.com/watch?v=FGC4ofTcg2k&t=760
 
 Result 20 in this capture points to a financing counterargument. Choose the result number you want from your own output; ranks and results change. The next block continues the same script and prints the surrounding transcript with speaker names and start/end seconds.
 
-Premium uses credits from your plan, then your on-demand budget. It reads the full video even though this example prints only nearby lines. Get a free estimate with `client.transcripts.quote` first; see [Premium states, polling, and retries](https://arcmira.com/docs/transcripts).
+An Arcmira transcript read uses credits from your plan, then your on-demand budget. It reads the full video even though this example prints only nearby lines (omitting `quality` serves an indexed Arcmira transcript automatically and falls back to YouTube captions if unindexed). Get a free estimate with `client.transcripts.quote` first; see [Arcmira transcript states, polling, and retries](https://arcmira.com/docs/transcripts).
 
 ```python
 # Choose a result from the output above. This capture uses result 20.
@@ -102,7 +102,7 @@ if not 1 <= selected_number <= len(hits.chunks):
 selected = hits.chunks[selected_number - 1]
 
 transcript = client.transcripts.get(
-    selected.video_id, quality="premium", timestamps=True,
+    selected.video_id, quality="arcmira", timestamps=True,
 )
 if transcript.state == "ready":
     names = {speaker.id: speaker.name for speaker in transcript.speakers or []}
@@ -188,7 +188,7 @@ Follow the companies and terms you discover, seek counterevidence, and deduplica
 
 Search and transcript reads use credits from your plan. See [Plans and usage](https://arcmira.com/docs/usage-and-billing). Publication dates can differ from recording dates. An empty search does not prove that a risk is absent. If coverage leaves a gap in your research, [tell us what you need](#help-shape-the-index).
 
-Give your agent access to the latest indexed conversations, speaker-labeled Premium transcripts, and company alerts. The most up-to-date coverage is only available via paid plans, starting at $20/month. [Try Pro free for 7 days at no risk.](https://arcmira.com/pricing) Put Arcmira to work on a real research question, then keep it only if it earns a place in your research stack.
+Speaker-labeled Arcmira transcripts are available on all signed-in plans using credits from your plan (Free includes 600 credits/month with no card). The newest 30 days of indexed conversations, monitor rules, webhooks, and higher monthly limits require a paid plan starting at $20/month ($1 for 7 days on Pro; Ultra includes 200,000 credits/month). See [Plans and pricing](https://arcmira.com/pricing). Put Arcmira to work on a real research question, then keep it only if it earns a place in your research stack.
 
 Not ready for a paid plan? [Tell us why and what you would pay for](https://arcmira.com/docs/feedback#not-ready-for-a-paid-plan). Feedback is free to give and helps us build what you want.
 
@@ -250,11 +250,15 @@ Feedback is free to give and helps us prioritize the coverage and workflows you 
 
 Every dated read takes `after` and `before`. The window is half-open, `[after, before)`. Each accepts an ISO date (`2026-09-01`) or a datetime with an offset (`2026-09-01T00:00:00Z`), read in UTC. Each dated read echoes the window it applied in `window`.
 
-## Premium transcripts
+<a id="premium-transcripts"></a>
 
-A Premium read is one call. It answers 200 `ready` when the account owns the transcript. Otherwise it starts transcribing the whole video and answers 202 `pending` with the job. The read uses credits from your plan, then your on-demand budget. You set that budget in the dashboard, and Arcmira enforces it, so the call takes no spending amount.
+## Arcmira transcripts
 
-Read again after `Retry-After`. Repeated reads join the same job and never use credits twice.
+YouTube captions (`quality="youtube"`) use `5 credits` per started 5 minutes of the requested `start`/`end` window (or the whole video if omitted). Speaker-labeled Arcmira transcripts (`quality="arcmira"`) are available on all signed-in plans (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers) and use `10 credits` per started 5 minutes of the whole video, once per account (`5 credits` per started 5 minutes on Ultra for the first `1,000` speaker-labeled hours each UTC month; `0` on repeat reads). Both use credits from your plan first, then your on-demand budget (`$1.30 / 1,000` credits on Pro, Pro+, and Ultra). You set that budget in the dashboard, and Arcmira enforces it, so the call takes no spending amount.
+
+When `quality` is omitted, indexed videos serve the speaker-labeled Arcmira transcript immediately and unindexed videos fall back immediately to YouTube captions without starting an async job. Pass `max_chars` (`1,000` to `100,000`) to paginate long transcripts server-side and `fields="compact"` to omit language catalogs.
+
+An explicit `quality="arcmira"` read is one call. It answers 200 `ready` when the account owns the transcript. Otherwise it starts transcribing the whole video and answers 202 `pending` with the job. Read again after `Retry-After`. Repeated reads join the same job and never use credits twice.
 
 ```python
 import time
@@ -262,7 +266,7 @@ from arcmira import Arcmira
 
 client = Arcmira()
 for _ in range(60):
-    read = client.transcripts.with_raw_response.get("dQw4w9WgXcQ", quality="premium")
+    read = client.transcripts.with_raw_response.get("dQw4w9WgXcQ", quality="arcmira")
     if read.data.state == "ready":
         for line in read.data.lines:
             print(line.start, line.text)
@@ -271,10 +275,10 @@ for _ in range(60):
         raise RuntimeError(f"{read.data.last_attempt.status}: {read.data.last_attempt.error}")
     time.sleep(int(read.headers.get("retry-after") or read.data.job.next_poll_seconds or 10))
 else:
-    raise TimeoutError("Still processing. Resume the same Premium read later.")
+    raise TimeoutError("Still processing. Resume the same Arcmira transcript read later.")
 ```
 
-The timeout only stops this polling loop. It does not cancel the job. Resume with the same video id and `quality="premium"`; do not set `retry=True` while the job is pending.
+The timeout only stops this polling loop. It does not cancel the job. Resume with the same video id and `quality="arcmira"`; do not set `retry=True` while the job is pending.
 
 Check `read.data.state` before using the result:
 
@@ -290,12 +294,12 @@ A quote is free and changes nothing.
 
 ```python
 quote = client.transcripts.quote("dQw4w9WgXcQ")
-print(quote.quote.rows, quote.charge.amount, quote.charge.from_, quote.max_on_demand_cents)
+print(quote.quote.blocks, quote.quote.credits, quote.charge.amount, quote.charge.from_, quote.max_on_demand_cents)
 ```
 
-`client.transcripts.list_requests()` lists past Premium transcriptions with their state.
+`client.transcripts.list_requests()` lists past Arcmira transcriptions with their state.
 
-A read without `quality="premium"` returns captions and starts no transcription.
+Pass `quality="youtube"` to explicitly request raw YouTube captions and start no transcription.
 
 <a id="first-call"></a>
 
@@ -552,10 +556,10 @@ A priced refusal carries the price in `error.details.quote`. Nothing is charged.
 from arcmira.errors import ForbiddenError, PaymentRequiredError
 
 try:
-    client.transcripts.get("dQw4w9WgXcQ", quality="premium")
+    client.transcripts.get("dQw4w9WgXcQ", quality="arcmira")
 except (PaymentRequiredError, ForbiddenError) as refusal:
     error = refusal.body.error
-    print(error.code, error.details.quote.rows, error.unlock.url)
+    print(error.code, error.details.quote.credits, error.unlock.url)
 ```
 
 `str(refusal)` reads `402 quota_exceeded: <message>`. `member_limit` and `fair_use_cap` are 402 refusals with no `unlock`: an admin of the account raises the limit, or it resets with the month. `on_demand_paused` is a 402 refusal with no `unlock` too: a payment for on-demand usage was declined, and an admin of the account updates the card at https://arcmira.com/dashboard/billing.
@@ -597,14 +601,17 @@ Each method has the full parameter list in the [generated reference](reference.m
 | `recommendations` | `list` |
 | `transcripts` | `search`, `get`, `quote`, `list_requests` |
 | `channels` | `coverage`, `videos.list`, `sponsors.list` |
-| `monitors` | `list`, `create`, `update`, `delete`, `rotate_webhook_secret`, `trackers.list`, `trackers.add`, `entities.add`, `alerts.list` |
+| `alerts` | `list` |
+| `monitors` | `list`, `create`, `update`, `delete`, `rotate_webhook_secret`, `trackers.list`, `trackers.add`, `entities.add`, `rules.add`, `alerts.list` |
 | `trackers` | `list`, `update`, `delete`, `alerts.list` |
+| `lists` | `list`, `create`, `get`, `rename`, `delete`, `templates.list`, `items.add`, `items.remove` |
+| `ingest` | `quote`, `jobs.create`, `jobs.get` |
 | `integrations` | `slack.list` |
 | `feedback` | `submit`, `get` |
 | `me` | `get`, `update_settings` |
 | `health` | `check` |
 
-`transcripts.search` returns spoken passages from `GET /v1/search`. Its filters take ids too.
+`transcripts.search` returns spoken passages from `GET /v1/search`. Its filters take ids too (`source="arcmira"` filters to speaker-labeled Arcmira transcripts; `fields="compact"` trims payload size; omitting `q` browses newest first when narrowed by a filter).
 
 Every tracker lives in a monitor, which sets how it alerts. To follow an entity you have an id for, call `monitors.entities.add(monitor_id, entity_ids=["ent_14"])`. To watch an exact name before it is indexed, pass `names=[AddEntitiesRequestNamesItem(name="Ramp", type="organization")]` (from `arcmira.monitors`) to the same call. A channel is named by its YouTube channel id.
 

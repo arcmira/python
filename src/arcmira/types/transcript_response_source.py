@@ -2,6 +2,4 @@
 
 import typing
 
-TranscriptResponseSource = typing.Union[
-    typing.Literal["creator_captions", "third_party_quick", "arcmira_premium"], typing.Any
-]
+TranscriptResponseSource = typing.Union[typing.Literal["creator_captions", "third_party_quick", "arcmira"], typing.Any]

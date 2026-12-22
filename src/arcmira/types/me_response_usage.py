@@ -30,7 +30,7 @@ class MeResponseUsage(UniversalBaseModel):
 
     credits: typing.Optional[MeResponseUsageCredits] = pydantic.Field(default=None)
     """
-    The month in credits, the primary measure of usage. Every read uses credits from the plan, then the on-demand budget. An included plan credit is valued at $0.001; on-demand usage costs $0.002 a credit. A row is 4 credits. Present only when the credits ledger decides access.
+    The month in credits, the primary measure of usage. Every read uses credits from the plan, then the on-demand budget ($0.0013 a credit on Pro and Pro+, $0.001 on Ultra). A row is 4 credits. Present only when the credits ledger decides access.
     """
 
     if IS_PYDANTIC_V2:

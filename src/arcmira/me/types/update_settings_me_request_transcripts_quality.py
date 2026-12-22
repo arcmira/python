@@ -2,4 +2,4 @@
 
 import typing
 
-UpdateSettingsMeRequestTranscriptsQuality = typing.Union[typing.Literal["captions", "premium"], typing.Any]
+UpdateSettingsMeRequestTranscriptsQuality = typing.Union[typing.Literal["arcmira", "youtube"], typing.Any]

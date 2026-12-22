@@ -6,10 +6,18 @@ import typing
 from importlib import import_module
 
 if typing.TYPE_CHECKING:
+    from .create_monitors_request_digest_day import CreateMonitorsRequestDigestDay
+    from .create_monitors_request_digest_interval_unit import CreateMonitorsRequestDigestIntervalUnit
     from .create_monitors_request_notify_frequency import CreateMonitorsRequestNotifyFrequency
+    from .update_monitors_request_digest_day import UpdateMonitorsRequestDigestDay
+    from .update_monitors_request_digest_interval_unit import UpdateMonitorsRequestDigestIntervalUnit
     from .update_monitors_request_notify_frequency import UpdateMonitorsRequestNotifyFrequency
 _dynamic_imports: typing.Dict[str, str] = {
+    "CreateMonitorsRequestDigestDay": ".create_monitors_request_digest_day",
+    "CreateMonitorsRequestDigestIntervalUnit": ".create_monitors_request_digest_interval_unit",
     "CreateMonitorsRequestNotifyFrequency": ".create_monitors_request_notify_frequency",
+    "UpdateMonitorsRequestDigestDay": ".update_monitors_request_digest_day",
+    "UpdateMonitorsRequestDigestIntervalUnit": ".update_monitors_request_digest_interval_unit",
     "UpdateMonitorsRequestNotifyFrequency": ".update_monitors_request_notify_frequency",
 }
 
@@ -35,4 +43,11 @@ def __dir__():
     return sorted(lazy_attrs)
 
 
-__all__ = ["CreateMonitorsRequestNotifyFrequency", "UpdateMonitorsRequestNotifyFrequency"]
+__all__ = [
+    "CreateMonitorsRequestDigestDay",
+    "CreateMonitorsRequestDigestIntervalUnit",
+    "CreateMonitorsRequestNotifyFrequency",
+    "UpdateMonitorsRequestDigestDay",
+    "UpdateMonitorsRequestDigestIntervalUnit",
+    "UpdateMonitorsRequestNotifyFrequency",
+]

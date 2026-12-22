@@ -37,7 +37,8 @@
         "id": "x",
         "video_id": "x",
         "channel_id": "x",
-        "source": "x",
+        "source": "arcmira",
+        "source_label": "Arcmira",
         "published_at": "x",
         "text": "TSMC on air",
         "start_seconds": 1,
@@ -65,8 +66,8 @@
       "duration_seconds": 1,
       "watch_url": "x"
     },
-    "quality": "captions",
-    "source": "creator_captions",
+    "quality": "arcmira",
+    "source": "arcmira",
     "language": "x",
     "languages": [
       {

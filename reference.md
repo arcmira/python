@@ -249,7 +249,7 @@ client.entities.resolve(
 <dl>
 <dd>
 
-**type:** `typing.Optional[ResolveEntitiesRequestType]` — Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id.
+**type:** `typing.Optional[ResolveEntitiesRequestType]` — Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id. company and org are read as organization.
 
 </dd>
 </dl>
@@ -725,7 +725,7 @@ client.mentions.count()
 <dl>
 <dd>
 
-Cursor-paginated commercial mentions (sponsored, organic and neutral mentions) filtered by entity (entity_id is required; resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter), channel (channel_id), class, confidence, and publication window [after, before). The signed continuation binds the route, filters, caller and visibility; invalid or old cursors return invalid_cursor. A first-page ID fence excludes later insertions, including old-date backfills. Edits and deletions to existing recommendations remain live. Requires a Pro+ plan. Positions are start_seconds and end_seconds (integer seconds).
+Which shows a brand sponsors, and which recommend or mention it. entity_id is required; resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. On a plan below Pro+, it returns the brand's total shows and ad reads and up to 3 of its top shows by ad-read count in shows, each with one receipt: the newest ad read the plan can open, with start_seconds and a timestamped watch_url. Over MCP this is arcmira.recommendations(entityId) through arcmira_execute_read. On Pro+, cursor-paginated commercial mentions (sponsored, organic and neutral mentions) filtered by entity, channel (channel_id), class, confidence, and publication window [after, before). The signed continuation binds the route, filters, caller and visibility; invalid or old cursors return invalid_cursor. A first-page ID fence excludes later insertions, including old-date backfills. Edits and deletions to existing recommendations remain live. Positions are start_seconds and end_seconds (integer seconds). Below Pro+, recommendations is empty, meta.total and meta.ad_reads are the full counts, ties order by show name in code order, then channel id, and access says how many shows and ad reads the slice left out. Below Pro+, a brand can also return its totals with fewer than three shows, or none: shows is shorter or empty, and access says how many shows and ad reads Pro+ lists. On such a plan cursor, after, before, channel_id, class other than sponsored, min_confidence and include_disputed are refused, and the unlock names Pro+.
 </dd>
 </dl>
 </dd>
@@ -1099,7 +1099,7 @@ client.feedback.get(
 <dl>
 <dd>
 
-Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
+Search indexed YouTube and podcast transcripts for passages matching a word or phrase. Returns passage text, source metadata, publication dates, and timestamped watch links. Narrow to passages about an entity with `about`, or passages where a person speaks with `by`. Scope with `channel_ids` (or `channel`) and `entity_ids` (a person id filters to that person's appearances). Filter to sponsored, organic or mention passages with `kind`. Every filter takes ids, never names: resolve a name first with GET /v1/entities/resolve, or the call answers 400 id_required naming the parameter. Results carry names beside ids (filters.about, filters.by, chunk about and speakers_by). Use one topic per call. Search results include text on every plan within the plan's publication-date window. Explicitly requesting source=arcmira on a plan without Arcmira transcript search filtering is refused with filter_requires_paid. An after later than the plan's freshness gate is refused with freshness_requires_paid rather than widened. A window the gate cut carries freshness (delay_days, served_through), unlock, and a note that says where results on this plan stop. Uses 4 credits per chunk returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
 </dd>
 </dl>
 </dd>
@@ -1122,9 +1122,7 @@ client = Arcmira(
     environment=ArcmiraEnvironment.DEFAULT,
 )
 
-client.transcripts.search(
-    q="q",
-)
+client.transcripts.search()
 
 ```
 </dd>
@@ -1140,7 +1138,7 @@ client.transcripts.search(
 <dl>
 <dd>
 
-**q:** `str` — One topic or phrase. Do not concatenate unrelated names; make one call per topic.
+**q:** `typing.Optional[str]` — One topic or phrase, or omit it for newest-first browse mode. Browse mode requires at least one narrowing filter such as about, by, entity_ids, channel_ids or channel.
 
 </dd>
 </dl>
@@ -1212,7 +1210,7 @@ client.transcripts.search(
 <dl>
 <dd>
 
-**source:** `typing.Optional[SearchTranscriptsRequestSource]` — Restrict to one transcript source class. arcmira_premium on a plan without Premium transcripts is refused with filter_requires_paid.
+**source:** `typing.Optional[SearchTranscriptsRequestSource]` — Restrict to one transcript source class: arcmira (speaker-labeled Arcmira transcripts), creator_captions, or third_party_quick. arcmira on a plan without Arcmira transcripts is refused with filter_requires_paid.
 
 </dd>
 </dl>
@@ -1221,6 +1219,14 @@ client.transcripts.search(
 <dd>
 
 **limit:** `typing.Optional[int]` — Chunks to return, 1 to 20. Default 5.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**fields:** `typing.Optional[SearchTranscriptsRequestFields]` — compact omits redundant citation/label fields (cite_line, source_label, channel_page, speakers_by) and trims about[] to { id, name } to shrink agent payloads. Default full.
 
 </dd>
 </dl>
@@ -1252,7 +1258,7 @@ client.transcripts.search(
 <dl>
 <dd>
 
-Caption reads use 4 credits per started 15 minutes. quality=premium is one read. An owned transcript answers 200 ready at no charge. Otherwise this call starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and answers 202 pending with the job and Retry-After until the transcript is ready. Read again after Retry-After; repeated reads join the same job and never charge twice. When the last Premium transcript for the video failed, the read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one. When the plan or the budget blocks, 403 paid_plan_required (with unlock) or 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit it met in limit, and nothing is charged. A default-premium account with nothing owned reads captions with a note. On captions, start and end set the billed window: 4 credits per started 15 minutes of end minus start. On Premium they only trim the returned content, and the charge is the whole video. language selects caption tracks, timestamps=false returns paragraphs. Premium lines carry speaker and index, and the body carries speakers and revision. language picks the language: language= returns the base transcript (base_language), and a language the transcript is not in returns it translated, line for line with the same timestamps and speakers. Captions offer only the languages YouTube makes available for the video (translation_languages), billed as a caption read; any other language is Premium: an owned Premium transcript in another language costs the Premium rate once per account and language.
+Returns a speaker-labeled Arcmira transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers) by default on indexed videos, or raw YouTube captions (quality=youtube, no speaker labels, misspells ~1 in 5 proper names, 5 credits per started 5 minutes windowed). Arcmira transcripts use 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions with a note naming quality=arcmira and zero async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 pending with the job and Retry-After until ready; repeated reads join the same job and never charge twice. When the last Arcmira job for the video failed, the read answers 200 state failed with job and last_attempt and charges nothing; retry=true starts a new one. When the plan or budget blocks, 402 quota_exceeded or spend_limit_exceeded carries the price in quote and the limit in limit, and nothing is charged. On YouTube captions, start and end set the billed window (5 credits per started 5 minutes of end minus start); on Arcmira they trim the returned content while the unlock covers the whole video. language selects caption tracks or translates line for line with matching timestamps and speakers; timestamps=false returns paragraphs. Arcmira lines carry speaker and index, and the body carries speakers and revision. YouTube captions offer only the languages YouTube makes available for the video (translation_languages); an owned Arcmira transcript in another language uses the Arcmira rate once per account and language.
 </dd>
 </dl>
 </dd>
@@ -1301,7 +1307,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**quality:** `typing.Optional[GetTranscriptsRequestQuality]` — captions reads creator or automatic captions at 4 credits per started 15 minutes. premium is one read. An owned transcript returns 200 state ready at no charge. Otherwise the read starts a Premium transcript of the whole video, 300 credits per started 15 minutes, using credits from the account's plan first and then the account's on-demand budget up to its limit, and returns 202 state pending with the job until it is ready. When the last Premium transcript for the video failed it answers 200 state failed and starts a new one only with retry=true. 402 quota_exceeded or spend_limit_exceeded and 403 paid_plan_required carry the price in quote. It never substitutes captions. Default captions unless changed in account settings.
+**quality:** `typing.Optional[GetTranscriptsRequestQuality]` — arcmira (default on indexed videos) returns Arcmira's speaker-labeled transcript (22.4:1 proper-noun accuracy vs YouTube auto-captions, 95% named speakers): 10 credits per started 5 minutes of the whole video once per account (5 on Ultra's first 1,000 hours each UTC month, 0 on repeat reads), using credits from your plan first and then your on-demand budget (Free accounts with verified non-disposable email also receive a one-time complimentary overshoot up to 6 hours). When quality is omitted, indexed videos serve Arcmira immediately and unindexed videos fall back immediately to YouTube captions without starting an async job. Explicit quality=arcmira on an unindexed video starts on-demand transcription and answers 202 state pending with the job until ready; when the last Arcmira job failed it answers 200 state failed and starts a new one only with retry=true. youtube reads raw YouTube captions (no speaker labels, misspells ~1 in 5 proper names) at 5 credits per started 5 minutes of the requested window.
 
 </dd>
 </dl>
@@ -1309,7 +1315,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**language:** `typing.Optional[str]` — The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic caption track and asr-<code> a specific one. Every transcript has a base language, base_language in the response: the language of the original caption track, or the language a Premium transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. Captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a caption read of the window, 4 credits per started 15 minutes; any other code answers 400 invalid_query naming the Premium read. On a Premium transcript the account owns, each other language costs the Premium rate, 300 credits per started 15 minutes, once per account and language, and is free after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
+**language:** `typing.Optional[str]` — The language to read the transcript in, as a code (e.g. "es") or a comma-separated priority list of at most 5 (e.g. "de,en"); asr picks the first automatic YouTube caption track and asr-<code> a specific one (with quality omitted, ASR-only selectors route to YouTube captions). Every transcript has a base language, base_language in the response: the language of the original caption track, or the language an Arcmira transcript was spoken and transcribed in. language= with no value returns the base transcript; so does a code in the base language. Omitted, the account default applies (en unless changed), falling back to the base transcript. When no code in the list matches, the transcript is translated into the first code, line for line with the same timestamps and speakers. YouTube captions translate only into the languages YouTube makes available for the video (translation_languages in the response, or GET /v1/videos/{video_id}/captions), billed as a YouTube captions read of the window, 5 credits per started 5 minutes; any other code answers 400 invalid_query naming the Arcmira read. On an Arcmira transcript the account owns, each other language uses the Arcmira rate, 10 credits per started 5 minutes, once per account and language, and is 0 credits after that. While a translation runs the read answers 503 transcript_fetching with Retry-After and progress, and charges nothing. languages[] lists every caption track the video offers.
 
 </dd>
 </dl>
@@ -1325,7 +1331,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**start:** `typing.Optional[float]` — Window start in seconds from the beginning of the video. Send start and end together. On captions the window bills only its own started 15-minute blocks; on Premium it trims the returned content. An explicit Premium read is charged for the whole video from the account's plan credits and then its on-demand budget; a window does not reduce that charge.
+**start:** `typing.Optional[float]` — Window start in seconds from the beginning of the video. May be sent alone (reads to the end of the video or until max_chars) or with end. On YouTube captions the window bills only its own started 5-minute blocks; on Arcmira it trims the returned content. An Arcmira unlock uses credits for the whole video from your plan and then your on-demand budget; a window does not reduce that charge.
 
 </dd>
 </dl>
@@ -1333,7 +1339,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**end:** `typing.Optional[float]` — Window end in seconds, greater than start and no greater than the video duration. Send start and end together.
+**end:** `typing.Optional[float]` — Window end in seconds, greater than start and no greater than the video duration. May be sent alone (starts at 0) or with start.
 
 </dd>
 </dl>
@@ -1341,7 +1347,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**retry:** `typing.Optional[bool]` — Premium only; captions with retry=true returns invalid_query. When the last Premium transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
+**max_chars:** `typing.Optional[int]` — Optional character budget (1,000 to 100,000) for server-side transcript pagination. When set, lines[] or paragraphs[] stops at the budget and the response includes pagination { next_start, has_more, total_chars, returned_chars }.
 
 </dd>
 </dl>
@@ -1349,7 +1355,23 @@ client.transcripts.get(
 <dl>
 <dd>
 
-**refresh:** `typing.Optional[bool]` — Captions only; Premium with refresh=true returns invalid_query. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
+**fields:** `typing.Optional[GetTranscriptsRequestFields]` — compact omits the languages and translation_languages catalogs to shrink response payloads for agent reads. Default full.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**retry:** `typing.Optional[bool]` — Arcmira transcripts only; explicit quality=youtube with retry=true returns invalid_query. With quality omitted, retry=true is treated as an explicit Arcmira request. When the last Arcmira transcript for this video failed, a read answers 200 state failed with the job and last_attempt and charges nothing; retry=true starts a new one under the same quote, budget and one-job-per-video rules as the first read. While that refund is still settling (job.status refund_pending) even retry=true answers state failed. Without a failed job it changes nothing.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**refresh:** `typing.Optional[bool]` — YouTube captions only; explicit quality=arcmira with refresh=true returns invalid_query. With quality omitted, refresh=true routes to YouTube captions. Refetch the caption track from YouTube instead of serving the stored copy. Available only for videos outside our index; a pipeline-owned video refuses it with invalid_query.
 
 </dd>
 </dl>
@@ -1381,7 +1403,7 @@ client.transcripts.get(
 <dl>
 <dd>
 
-Optional free quote: what a Premium read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
+Optional free quote: what an Arcmira transcript read of this video would use right now, as credits (charge; quote.rows restates it in rows, and a row is 4 credits), where the credits would come from, and max_on_demand_cents, the on-demand budget the read would need beyond the plan's credits within the account limit. It does not reserve credits or budget and does not start a transcript. A video with no known duration, or one past the 12 hour cap, answers 400 invalid_query with param video_id.
 </dd>
 </dl>
 </dd>
@@ -1454,7 +1476,7 @@ client.transcripts.quote(
 <dl>
 <dd>
 
-Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is a Premium transcript job with its processing and billing state, a `status_url` for the Premium transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
+Your transcription requests in descending creation time and id order. limit defaults to 20 and accepts 1–100. Follow next_cursor with the same video_id, limit and credential; has_more is false and next_cursor is null on the last page. A traversal excludes requests inserted after its first page. Each entry is an Arcmira transcript job with its processing and billing state, a `status_url` for the Arcmira transcript GET, and a `title` field (the video title, null when unknown). The scheduled reconciler advances requests; reading this list never dispatches work or changes billing. In-flight entries carry `eta_seconds` and `next_poll_seconds`.
 </dd>
 </dl>
 </dd>
@@ -1679,7 +1701,7 @@ client.monitors.list()
 <dl>
 <dd>
 
-Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending.
+Creating with notify_webhook: true and a webhook_url enables HMAC-signed webhook delivery and returns the signing secret (monitor.webhook_secret) in this response. Store it securely. A retry with the original Idempotency-Key recovers the same secret for up to 24 hours while it remains the current secret or the valid previous secret. An expired or displaced secret returns 409 idempotency_result_expired without rotating again. Reads do not expose the secret. All subsequent reads expose only webhook_secret_set and webhook_secret_hint. Creating monitors and trackers is free. Each alert uses 25 credits once, however many channels and recipients deliver it: credits from your plan, then your on-demand budget. When the account is out of credits, alerts wait instead of sending. A create that sends none of notify_emails, notify_slack, notify_webhook, webhook_url, slack_integration_id or slack_channel_id emails alerts to the caller's own verified address and names it in default_destination. Send notify_emails: [] to create a monitor with no destination; its alerts are then read with GET /v1/monitors/{id}/alerts, and the message says so.
 </dd>
 </dl>
 </dd>
@@ -1737,7 +1759,7 @@ client.monitors.create(
 <dl>
 <dd>
 
-**notify_emails:** `typing.Optional[typing.List[str]]` — Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+**notify_emails:** `typing.Optional[typing.List[str]]` — Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
 </dd>
 </dl>
@@ -1745,7 +1767,7 @@ client.monitors.create(
 <dl>
 <dd>
 
-**notify_frequency:** `typing.Optional[CreateMonitorsRequestNotifyFrequency]` — Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+**notify_frequency:** `typing.Optional[CreateMonitorsRequestNotifyFrequency]` — Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
 </dd>
 </dl>
@@ -1753,7 +1775,7 @@ client.monitors.create(
 <dl>
 <dd>
 
-**digest_day:** `typing.Optional[str]` — Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+**digest_day:** `typing.Optional[CreateMonitorsRequestDigestDay]` — Digest day of week. Default monday. Used by weekly digests.
 
 </dd>
 </dl>
@@ -1761,7 +1783,23 @@ client.monitors.create(
 <dl>
 <dd>
 
-**digest_time:** `typing.Optional[str]` — Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+**digest_time:** `typing.Optional[str]` — Digest send time as HH:MM UTC. Default 09:00.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**digest_interval_unit:** `typing.Optional[CreateMonitorsRequestDigestIntervalUnit]` — For custom cadence, interval unit.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**digest_interval_value:** `typing.Optional[float]` — For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
 </dd>
 </dl>
@@ -1802,6 +1840,14 @@ client.monitors.create(
 <dd>
 
 **slack_channel_id:** `typing.Optional[str]` — Slack channel id to deliver to.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**trackers_needed:** `typing.Optional[int]` — The new trackers this monitor is made to hold, for a create followed by POST /v1/monitors/{id}/entities. When the plan has fewer free trackers than this, the create answers 403 tracker_limit_reached with unlock and makes no monitor. Omitted: no check. Create only.
 
 </dd>
 </dl>
@@ -1981,7 +2027,7 @@ client.monitors.update(
 <dl>
 <dd>
 
-**notify_emails:** `typing.Optional[typing.List[str]]` — Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. Default [].
+**notify_emails:** `typing.Optional[typing.List[str]]` — Desired email recipients. External recipients must confirm before delivery. Free includes one additional recipient per monitor; paid plans allow up to 20 total. On create, omitting it along with every Slack and webhook field emails alerts to the caller's own verified address; [] keeps the monitor with no email recipients.
 
 </dd>
 </dl>
@@ -1989,7 +2035,7 @@ client.monitors.update(
 <dl>
 <dd>
 
-**notify_frequency:** `typing.Optional[UpdateMonitorsRequestNotifyFrequency]` — Delivery cadence. Default realtime. Values: realtime (as analysis completes), hourly (hourly digest), daily (daily digest).
+**notify_frequency:** `typing.Optional[UpdateMonitorsRequestNotifyFrequency]` — Delivery cadence. Default realtime. Values: realtime or instant (as analysis completes), hourly, daily, weekly, or custom.
 
 </dd>
 </dl>
@@ -1997,7 +2043,7 @@ client.monitors.update(
 <dl>
 <dd>
 
-**digest_day:** `typing.Optional[str]` — Digest day of week. Default "monday". Consulted only by weekly digests, which are dashboard-configured today; inert for API-set frequencies.
+**digest_day:** `typing.Optional[UpdateMonitorsRequestDigestDay]` — Digest day of week. Default monday. Used by weekly digests.
 
 </dd>
 </dl>
@@ -2005,7 +2051,23 @@ client.monitors.update(
 <dl>
 <dd>
 
-**digest_time:** `typing.Optional[str]` — Digest send hour as HH:MM (account timezone). Default "09:00". Applies to daily digests.
+**digest_time:** `typing.Optional[str]` — Digest send time as HH:MM UTC. Default 09:00.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**digest_interval_unit:** `typing.Optional[UpdateMonitorsRequestDigestIntervalUnit]` — For custom cadence, interval unit.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**digest_interval_value:** `typing.Optional[float]` — For custom cadence, interval value. Supported hours are 2, 3, 4, 6, 8, 12. Supported days are 2, 3, 5, 7, 14, 30.
 
 </dd>
 </dl>
@@ -2136,6 +2198,479 @@ client.monitors.rotate_webhook_secret(
 <dd>
 
 **idempotency_key:** `typing.Optional[str]` — One key per intent, 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Keys are scoped to the account, credential and resource family. The same key and normalized method, path and body returns the committed response with Idempotency-Replayed: true. A changed intent within the same family returns 409 idempotency_conflict. Monitor and tracker families have independent namespaces. Secret recovery is limited as described by the operation.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Alerts
+<details><summary><code>client.alerts.<a href="src/arcmira/alerts/client.py">list</a>(...) -> AccountAlertListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+The account's delivered alerts across every monitor, newest first, sent after since (default 7 days ago). An alert is a tracker matching in one episode: it counts once, whatever its cadence (realtime, hourly or daily) and however many channels and recipients carried it. Each names its monitor, tracker, episode (video_id) and, when an instant delivery recorded them, the mentions (mention_ids). After a read, agent answers stop announcing the alerts it returned. Requires a user-scoped key.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.alerts.list()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**since:** `typing.Optional[datetime.datetime]` — Only alerts sent after this instant (ISO 8601). Default: 7 days ago, as far back as the read goes. The note of an agent answer that announces new alerts names the since to pass.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**limit:** `typing.Optional[int]` — Alerts to return, newest first, 1 to 100. Default 25.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Lists
+<details><summary><code>client.lists.<a href="src/arcmira/lists/client.py">list</a>() -> ListListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Every list of shows on the account, oldest first, with its shows. A monitor rule points to a list with the show row { field: "show", op: "in_list", value: "lst_..." }. Single page, no pagination.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.list()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.lists.<a href="src/arcmira/lists/client.py">create</a>(...) -> ListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a list ({ name, entity_ids }) or copies a template ({ from_template, name? }; GET /v1/lists/templates names them). A list holds at most 50 shows, each sent as ent_... or a YouTube channel id (UC...) and stored as the show's ent_ id. Every plan may create and edit lists; a rule that points to one needs Pro, as any rule with a show row does. Requires the monitors:write scope.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.create(
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The list's name, 1 to 120 characters. Required unless from_template is sent; then it defaults to the template's name.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**entity_ids:** `typing.Optional[typing.List[str]]` — The shows, 0 to 50, each ent_... or a YouTube channel id (UC...), stored as the show's ent_ id. Duplicates count once.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**from_template:** `typing.Optional[str]` — A template id from GET /v1/lists/templates: the new list starts with the template's shows. Send it or entity_ids, not both.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.lists.<a href="src/arcmira/lists/client.py">get</a>(...) -> ListResponse</code></summary>
+<dl>
+<dd>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.get(
+    id="id",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — List id, lst_ and 32 hex digits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.lists.<a href="src/arcmira/lists/client.py">delete</a>(...) -> ListDeleteResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Deletes the list and its shows. While a monitor filter points to the list it stays, and the answer is 409 list_in_use naming each filter. Requires the monitors:write scope.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.delete(
+    id="id",
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — List id, lst_ and 32 hex digits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.lists.<a href="src/arcmira/lists/client.py">rename</a>(...) -> ListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Rules that point to the list name it in their next alert. Requires the monitors:write scope.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.rename(
+    id="id",
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+    name="name",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — List id, lst_ and 32 hex digits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `str` — The new name, 1 to 120 characters. Rules that point to the list use it in their next alert.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
 
 </dd>
 </dl>
@@ -2415,6 +2950,84 @@ client.trackers.update(
 </dl>
 </details>
 
+## Ingest
+<details><summary><code>client.ingest.<a href="src/arcmira/ingest/client.py">quote</a>(...) -> IngestQuoteResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Free quote for indexing up to 50 direct YouTube videos (videos[]) or up to 25 channels across 1 to 12 UTC date ranges (at most 100 channel-date slices and 500 discovered videos per request). Dates accept YYYY-MM-DD (midnight UTC) or ISO-8601 UTC timestamps ending in Z. Every non-owned billable video is quoted at the flat rate: 10 credits per started 5-minute block for quality=arcmira (speaker-labeled, 22.4:1 proper-noun accuracy vs YouTube auto-captions), or 5 credits per started 5-minute block for quality=youtube (raw YouTube captions), using credits from your plan first and then your on-demand budget. Videos already in Arcmira finish sooner (reflected only in eta_seconds) and never change the flat rate or reveal catalog holdings. Already-owned videos cost 0 credits. When a channel range is too far back to scan in one quote, scan_incomplete is true and confirmable is false with reason range_too_deep — pass specific video IDs (up to 50) or use ranges closer to today. When the whole batch exceeds available credits, fits_in_plan returns the newest videos that fit so you can confirm with mode "fits_in_plan".
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira, IngestDirectVideosQuoteBody
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.ingest.quote(
+    request=IngestDirectVideosQuoteBody(
+        videos=[
+            "videos"
+        ],
+    ),
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request:** `IngestQuoteBody`
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Channels Sponsors
 <details><summary><code>client.channels.sponsors.<a href="src/arcmira/channels/sponsors/client.py">list</a>(...) -> ChannelSponsorsResponse</code></summary>
 <dl>
@@ -2428,7 +3041,7 @@ client.trackers.update(
 <dl>
 <dd>
 
-Rollup of recurring sponsors for a YouTube channel, ordered by ad read count. On a Pro+ plan the full list is served and min_ad_reads (default 3), status, and limit apply. Every other plan receives the free slice an anonymous visitor sees on arcmira.com, with meta.total naming the true count and access naming the gate; passing min_ad_reads, status, or limit on such a plan is refused with filter_requires_paid. Pass src=mcp-tool only from the Arcmira MCP server.
+Who sponsors a YouTube show: its recurring sponsors, ordered by ad-read count. On a plan below Pro+, it returns the show's total sponsors and ad reads and its top 3 sponsors by ad-read count, each with one receipt: the newest ad read the plan can open, with start_seconds and a timestamped watch_url. Over MCP this is arcmira.sponsors(channelId) through arcmira_execute_read. The top 3 are the three the channel's sponsors page on arcmira.com names; ties order by name in code order, then entity id. meta.total and meta.ad_reads are the full counts, and access says how many sponsors and ad reads the slice left out. Below Pro+, a show can also return its totals with no rows: sponsors is empty, and access says how many sponsors and ad reads Pro+ lists. On Pro+ the full list is served and min_ad_reads (default 3), status, and limit apply. Passing min_ad_reads, status, or limit below Pro+ is refused with filter_requires_paid. Pass src=mcp-tool only from the Arcmira MCP server.
 </dd>
 </dl>
 </dd>
@@ -2526,7 +3139,7 @@ client.channels.sponsors.list(
 <dl>
 <dd>
 
-The indexed videos of a YouTube channel, newest first, each with its video_id, title, publish date, duration, view count, and watch_url on arcmira.com. Pass next_cursor as cursor to continue. The signed token binds the route, filters, caller and visibility; invalid or old tokens return invalid_cursor. A first-page media ID fence excludes later insertions, including old-date backfills; edits and deletions to existing videos remain live. Call it for the latest or most recent episode of a show, or to list what a show published in a window, then pass a video_id to GET /v1/mentions/counts video_ids for what that episode mentions or to GET /v1/transcripts/{video_id} to read it. indexed_through is the newest date we hold for the channel. An empty list means nothing is indexed; this route cannot add a channel. Uses 4 credits per video returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
+The indexed videos of a YouTube channel, newest first, each with its video_id, title, publish date, duration, view count, and watch_url on arcmira.com. Pass next_cursor as cursor to continue. The signed token binds the route, filters, caller and visibility; invalid or old tokens return invalid_cursor. A first-page media ID fence excludes later insertions, including old-date backfills; edits and deletions to existing videos remain live. Call it for the latest or most recent episode of a show, or to list what a show published in a window, then pass a video_id to GET /v1/mentions/counts video_ids for what that episode mentions or to GET /v1/transcripts/{video_id} to read it. indexed_through is the newest date we hold for the channel. An empty list means nothing is indexed for the channel. A request to add it can be sent with feedback (category missing, with the YouTube channel id, handle or URL in the note); the requester gets an email when it is added. Uses 4 credits per video returned past the first 5. Every gate is a typed error whose error.unlock.url names the plan that lifts it; pass src=mcp-tool only from the Arcmira MCP server.
 </dd>
 </dl>
 </dd>
@@ -2619,6 +3232,179 @@ client.channels.videos.list(
 </dl>
 </details>
 
+## Ingest Jobs
+<details><summary><code>client.ingest.jobs.<a href="src/arcmira/ingest/jobs/client.py">create</a>(...) -> IngestJobCreateResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Confirms a signed quote from POST /v1/ingest/quote, atomically reserves credits from your plan first and then your on-demand budget with zero batch overshoot, and enqueues the selected videos. Requires an Idempotency-Key header: repeating the same key and quote_id replays the stored confirmation with replayed: true and Idempotency-Replayed: true; reusing a key with a different quote_id returns 409 idempotency_key_reused; confirming an already-confirmed quote under a new key returns 409 quote_already_confirmed with details.job_id. Send mode "all" (default) for the full quoted batch, or mode "fits_in_plan" to run only the newest videos that fit your plan and on-demand budget. Returns 409 quote_range_too_deep if any channel slice was too far back to scan in one quote, 409 quote_expired if the quote expired, and 409 quote_stale if your live balance dropped after quoting (request a new quote). Terminally unavailable videos are refunded automatically.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.ingest.jobs.create(
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+    quote_id="quote_id",
+    quote_token="quote_token",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**quote_id:** `str` — The quote_id returned by POST /v1/ingest/quote.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**quote_token:** `str` — The signed quote_token returned by POST /v1/ingest/quote.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**mode:** `typing.Optional[IngestConfirmBodyMode]` — all confirms the whole quoted batch (default). fits_in_plan confirms only the newest subset in fits_in_plan when the full batch exceeds available credits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.ingest.jobs.<a href="src/arcmira/ingest/jobs/client.py">get</a>(...) -> IngestJobStatusResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Returns the current job state (reserved, enqueued, running, complete, partial, failed_terminal), credit accounting (reserved, settled and released credits), and per-video status rows. Completed videos carry transcript_url; terminally failed videos carry a closed terminal_reason (video_unavailable, live_or_upcoming, over_12_hours or temporary_failure) and their reserved credits are refunded once. Free; uses no credits.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.ingest.jobs.get(
+    job_id="job_id",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**job_id:** `str` — Ingest job id (ij_...) returned by POST /v1/ingest/jobs.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
 ## Integrations Slack
 <details><summary><code>client.integrations.slack.<a href="src/arcmira/integrations/slack/client.py">list</a>() -> SlackIntegrationListResponse</code></summary>
 <dl>
@@ -2667,6 +3453,255 @@ client.integrations.slack.list()
 
 <dl>
 <dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Lists Templates
+<details><summary><code>client.lists.templates.<a href="src/arcmira/lists/templates/client.py">list</a>() -> ListTemplateListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Ready-made lists of shows to copy with POST /v1/lists { from_template: id }. A copy is the account's own list to edit. Single page, no pagination.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.templates.list()
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Lists Items
+<details><summary><code>client.lists.items.<a href="src/arcmira/lists/items/client.py">add</a>(...) -> ListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Adds 1 to 50 shows ({ entity_ids }). A show already on the list stays as it is. A list holds at most 50 shows; past that the answer is 400 list_limit_reached and nothing is added. Filters that point to the list take the change from the next episode. Requires the monitors:write scope.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.items.add(
+    id="id",
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+    entity_ids=[
+        "entity_ids"
+    ],
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — List id, lst_ and 32 hex digits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**entity_ids:** `typing.List[str]` — 1 to 50 shows to add, each ent_... or a YouTube channel id (UC...). A show already on the list stays as it is.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+<details><summary><code>client.lists.items.<a href="src/arcmira/lists/items/client.py">remove</a>(...) -> ListResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Removing a show the list does not hold changes nothing and answers the list. Filters that point to the list take the change from the next episode. Requires the monitors:write scope.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.lists.items.remove(
+    id="id",
+    entity_id="entity_id",
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — List id, lst_ and 32 hex digits.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**entity_id:** `str` — The show to remove, ent_ and digits or its YouTube channel id (UC...).
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Persist a unique key and the exact request before sending a logical mutation. A retry returns its stored response with Idempotency-Replayed: true. A changed intent under a finalized key returns 409 idempotency_conflict. Keys belong to the authenticated owner, credential and mutation domain. Current authorization still applies. Receipts have no general 24-hour expiry; signing-secret recovery alone expires after 24 hours or when the secret is displaced.
+
+</dd>
+</dl>
 
 <dl>
 <dd>
@@ -3006,6 +4041,108 @@ client.monitors.entities.add(
 <dd>
 
 **person_match_mode:** `typing.Optional[AddEntitiesRequestPersonMatchMode]` — For person trackers this request creates: mentions (default) matches others talking about the person; appearances matches the person present as a speaker, host or guest; both accepts either. Other types ignore it, and a tracker that already exists keeps its own setting (change it with PATCH /v1/trackers/{id}).
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**request_options:** `typing.Optional[RequestOptions]` — Request-specific configuration.
+
+</dd>
+</dl>
+</dd>
+</dl>
+
+
+</dd>
+</dl>
+</details>
+
+## Monitors Rules
+<details><summary><code>client.monitors.rules.<a href="src/arcmira/monitors/rules/client.py">add</a>(...) -> MonitorRuleResponse</code></summary>
+<dl>
+<dd>
+
+#### 📝 Description
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+Creates a rule in the monitor ({ rule, name? }) and returns its tracker (kind: filter), the rule as stored, its plain sentence and the plan it needs. Supports index-wide entity-type rules ({ types: ["organization", "person", "product"] } with or without a show row), market maps up to 100 entity ids ({ names: [...] }), verified per-line stance conditions (tone: positive=endorsement, negative=critical, neutral=neutral), paid vs organic conditions, and novelty or velocity triggers (episode_count, episodes_in_window). When an analyzed episode matches, the monitor gets one alert for the episode listing every name that matched, charged as one alert; a webhook receives event rule_match with deterministic per-match entity, tone/stance, paid flag, verbatim quote, context, speaker, and timestamped Arcmira and YouTube watch URLs. For webhook-only delivery with no email or Slack noise, create the monitor with notify_emails: [], notify_slack: false, notify_webhook: true, webhook_url. A show is sent as ent_... or as a YouTube channel id (UC...), stored as ent_.... Every rule needs Pro (a Pro trial counts), and a rule on ad reads (ad_read in a kind row) needs Pro+ because its alerts name sponsors; otherwise 403 feature_not_available with unlock.url. To follow names on any plan, add them to the monitor with POST /v1/monitors/{id}/entities. An ad read matches when a sponsor surface would show it, and an episode_count row on ad reads alone is the new sponsor rule: { field: "episode_count", op: "eq", value: 1, across: "show" } fires on a brand's first ad read on a show. A rule counts as one tracker against the plan. Pause, rename and delete it with PATCH and DELETE /v1/trackers/{id}; the rule itself cannot be edited. Requires the monitors:write and trackers:write scopes.
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### 🔌 Usage
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+```python
+from arcmira import Arcmira
+from arcmira.environment import ArcmiraEnvironment
+
+client = Arcmira(
+    api_key="<token>",
+    environment=ArcmiraEnvironment.DEFAULT,
+)
+
+client.monitors.rules.add(
+    id="id",
+    idempotency_key="8b2f6c3e-4d1a-4e7b-9c05-2f6a1b7d3e90",
+    rule={
+        "key": "value"
+    },
+)
+
+```
+</dd>
+</dl>
+</dd>
+</dl>
+
+#### ⚙️ Parameters
+
+<dl>
+<dd>
+
+<dl>
+<dd>
+
+**id:** `str` — Monitor id.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**rule:** `typing.Dict[str, typing.Any]` — The rule: { v: 1, subject, rows }. subject is { names: ["ent_..."] } (1 to 100 entity ids for a market map or competitor set) or { types: ["person" | "organization" | "product" | "topic"] } (works index-wide across all shows or narrowed with a show row). rows narrow it, each field at most once: { field: "show", op: "in", value: [show ids] } (1 to 25 shows, each ent_... or a YouTube channel id UC...) or { field: "show", op: "in_list", value: "lst_..." } (one of your lists from GET /v1/lists, read when each episode is checked, so a list edit applies from the next episode), { field: "kind", op: "in", value: ["mention" | "appearance" | "ad_read"] } (without a kind row, mentions and appearances), { field: "paid", op: "is", value: "paid" | "organic" } and { field: "tone", op: "in", value: ["positive" | "neutral" | "negative"] } (mentions only; tone evaluates per-line verified stances where positive=endorsement, negative=critical, neutral=neutral), and one count: { field: "episode_count", op: "lte" | "eq", value: 1 to 20, across: "show" | "shows" } (across "shows" requires a show row) or { field: "episodes_in_window", op: "gte", value: 2 to 20, days: 1 to 365 }; a count over several kinds counts an episode once. Every rule needs Pro, and ad_read needs Pro+.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**idempotency_key:** `typing.Optional[str]` — One key per intent, 1 to 255 printable ASCII characters (0x21 to 0x7E); anything else is 400 invalid_idempotency_key. Keys are scoped to the account, credential and resource family. The same key and normalized method, path and body returns the committed response with Idempotency-Replayed: true. A changed intent within the same family returns 409 idempotency_conflict. Monitor and tracker families have independent namespaces. Secret recovery is limited as described by the operation.
+
+</dd>
+</dl>
+
+<dl>
+<dd>
+
+**name:** `typing.Optional[str]` — The rule's display name. Defaults to the rule's plain sentence.
 
 </dd>
 </dl>

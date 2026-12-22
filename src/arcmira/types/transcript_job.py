@@ -12,7 +12,7 @@ from .transcript_job_status import TranscriptJobStatus
 
 class TranscriptJob(UniversalBaseModel):
     """
-    A Premium transcript job with its processing state, charge and URL for reading the transcript again.
+    An Arcmira transcript job with its processing state, charge and URL for reading the transcript again.
     """
 
     id: str = pydantic.Field()
@@ -27,12 +27,12 @@ class TranscriptJob(UniversalBaseModel):
 
     state: TranscriptJobState = pydantic.Field()
     """
-    Coarse outcome: pending until the Premium transcript is servable (ready), the job failed, or it was refunded.
+    Coarse outcome: pending until the Arcmira transcript is servable (ready), the job failed, or it was refunded.
     """
 
     status: TranscriptJobStatus = pydantic.Field()
     """
-    Request status. Values: queued (accepted; audio download not started), downloading (fetching the video audio), transcribing (premium speech-to-text is running), analyzing (entity/commercial analysis is running), complete (premium transcript is servable via GET /v1/transcripts/{video_id}), failed (rejected intent, or a legacy request needing accounting review), refund_pending (refund transaction must still complete), refunded (terminal failure; the charge was returned and the unlock this request granted was revoked).
+    Request status. Values: queued (accepted; audio download not started), downloading (fetching the video audio), transcribing (Arcmira speech-to-text is running), analyzing (entity/commercial analysis is running), complete (Arcmira transcript is servable via GET /v1/transcripts/{video_id}), failed (rejected intent, or a legacy request needing accounting review), refund_pending (refund transaction must still complete), refunded (terminal failure; the charge was returned and the unlock this request granted was revoked).
     """
 
     stage: typing.Optional[TranscriptJobStage] = pydantic.Field(default=None)
@@ -43,6 +43,11 @@ class TranscriptJob(UniversalBaseModel):
     charge: typing.Optional[TranscriptJobCharge] = pydantic.Field(default=None)
     """
     What the job charged. Absent only on legacy requests.
+    """
+
+    note: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Factual billing note when Arcmira covered extra credits on the house.
     """
 
     eta_seconds: typing.Optional[int] = pydantic.Field(default=None)
@@ -77,7 +82,7 @@ class TranscriptJob(UniversalBaseModel):
 
     status_url: str = pydantic.Field()
     """
-    Absolute URL to read again for this job: GET /v1/transcripts/{video_id}?quality=premium, which answers 202 while it transcribes, 200 ready once it is done, and 200 failed if it failed.
+    Absolute URL to read again for this job: GET /v1/transcripts/{video_id}?quality=arcmira, which answers 202 while it transcribes, 200 ready once it is done, and 200 failed if it failed.
     """
 
     if IS_PYDANTIC_V2:

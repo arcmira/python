@@ -7,6 +7,7 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .caption_track import CaptionTrack
 from .transcript_job import TranscriptJob
 from .transcript_response_access import TranscriptResponseAccess
+from .transcript_response_charge import TranscriptResponseCharge
 from .transcript_response_lines_item import TranscriptResponseLinesItem
 from .transcript_response_paragraphs_item import TranscriptResponseParagraphsItem
 from .transcript_response_quality import TranscriptResponseQuality
@@ -20,12 +21,12 @@ class TranscriptResponse(UniversalBaseModel):
     video: TranscriptVideo
     quality: TranscriptResponseQuality = pydantic.Field()
     """
-    The requested quality. Premium is served only with an owned unlock; it never falls back to captions.
+    The delivered transcript quality: arcmira (speaker-labeled Arcmira transcript) or youtube (raw YouTube captions). Explicit quality=arcmira never falls back to YouTube captions; omitted quality serves Arcmira on indexed videos and YouTube captions immediately on unindexed videos.
     """
 
     source: TranscriptResponseSource = pydantic.Field()
     """
-    Public source class. creator_captions were written or approved by the channel, third_party_quick are YouTube automatic captions, arcmira_premium is our own diarized transcript.
+    Public source class. creator_captions were written or approved by the channel, third_party_quick are YouTube automatic captions, arcmira is Arcmira's speaker-labeled transcript.
     """
 
     language: str = pydantic.Field()
@@ -35,7 +36,12 @@ class TranscriptResponse(UniversalBaseModel):
 
     base_language: str = pydantic.Field()
     """
-    The transcript's own language, as a code (en, es): the original caption track's, or the language a Premium transcript was spoken and transcribed in. language= returns the transcript in it; a language other than base_language means the lines were translated.
+    The transcript's own language, as a code (en, es): the original caption track's, or the language an Arcmira transcript was spoken and transcribed in. language= returns the transcript in it; a language other than base_language means the lines were translated.
+    """
+
+    charge: typing.Optional[TranscriptResponseCharge] = pydantic.Field(default=None)
+    """
+    Present on a ready Arcmira read when Arcmira covered extra credits on the house.
     """
 
     languages: typing.List[CaptionTrack] = pydantic.Field()
@@ -45,7 +51,7 @@ class TranscriptResponse(UniversalBaseModel):
 
     translation_languages: typing.List[str] = pydantic.Field()
     """
-    The codes language can name on this read. On captions, only the languages YouTube makes available for the video (its own tracks, and its auto-translate languages); on Premium, every language Arcmira translates into, at the Premium rate.
+    The codes language can name on this read. On YouTube captions, only the languages YouTube makes available for the video (its own tracks, and its auto-translate languages); on Arcmira, every language Arcmira translates into, at the Arcmira rate.
     """
 
     lines: typing.Optional[typing.List[TranscriptResponseLinesItem]] = pydantic.Field(default=None)
@@ -55,27 +61,27 @@ class TranscriptResponse(UniversalBaseModel):
 
     paragraphs: typing.Optional[typing.List[TranscriptResponseParagraphsItem]] = pydantic.Field(default=None)
     """
-    Present when timestamps is false. Lines joined on speaker changes for Premium and on sentence boundaries for captions.
+    Present when timestamps is false. Lines joined on speaker changes for Arcmira transcripts and on sentence boundaries for YouTube captions.
     """
 
     speakers: typing.Optional[typing.List[TranscriptResponseSpeakersItem]] = pydantic.Field(default=None)
     """
-    Premium only. Speaker identification is right most of the time and wrong sometimes; say it came from Arcmira when a name matters.
+    Arcmira transcripts only. Speaker identification is right most of the time and wrong sometimes; say it came from Arcmira when a name matters.
     """
 
     revision: typing.Optional[str] = pydantic.Field(default=None)
     """
-    Premium reads only. Opaque id of the transcript you were served, the approved corrections on it, and who speaks each line. It changes when any of those change.
+    Arcmira reads only. Opaque id of the transcript you were served, the approved corrections on it, and who speaks each line. It changes when any of those change.
     """
 
     range: typing.Optional[TranscriptResponseRange] = pydantic.Field(default=None)
     """
-    Echoed when you sent start and end. Lines overlapping the window are returned. On captions only the window is billed. An explicit Premium read is charged for the whole video, from the account's plan credits and then its on-demand budget; the window only trims the returned content.
+    Echoed when you sent start and end. Lines overlapping the window are returned. On YouTube captions only the window is billed. An Arcmira unlock uses credits for the whole video from your plan and then your on-demand budget; the window only trims the returned content.
     """
 
-    rows_billed: int = pydantic.Field()
+    rows_billed: float = pydantic.Field()
     """
-    Credits this captions read used, in rows (a row is 4 credits): 4 credits per started 15 minutes. 0 on a repeat of the same video, quality, language, translation, and range inside the 7 day dedupe window. Premium reads report 0, because the Premium transcript job carries their charge, except the read that pays for a Premium transcript in another language, which reports its rows.
+    Credits this YouTube captions read used, in rows (a row is 4 credits): 5 credits per started 5 minutes, so 1.25 rows a block. 0 on a repeat of the same video, quality, language, translation, and range inside the 7 day dedupe window. Arcmira reads report 0, because the Arcmira unlock carries their charge, except the read that unlocks an Arcmira transcript in another language, which reports its rows.
     """
 
     as_of: typing.Optional[str] = pydantic.Field(default=None)
@@ -91,7 +97,7 @@ class TranscriptResponse(UniversalBaseModel):
 
     note: str = pydantic.Field()
     """
-    One steering sentence for the agent reading this. On Premium it is the diarization disclosure verbatim.
+    One steering sentence for the agent reading this. On Arcmira transcripts it is the speaker-identification disclosure verbatim.
     """
 
     if IS_PYDANTIC_V2:

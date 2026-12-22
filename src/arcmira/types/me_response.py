@@ -63,9 +63,9 @@ class MeResponse(UniversalBaseModel):
     Scopes granted to this API key, e.g. read, monitors:write, trackers:write, recommendations:read.
     """
 
-    rate_limit: int = pydantic.Field()
+    rate_limit: typing.Optional[int] = pydantic.Field(default=None)
     """
-    Requests allowed per 60-second window for this key: 600 for enterprise, 240 for other paid tiers, 60 for free, unless a per-key override is set.
+    Requests allowed per 60-second window for this account: 15 for free, 60 for Pro, 120 for Pro+, 240 for Ultra, and null for unlimited Enterprise, unless a per-key override is set.
     """
 
     recommendations_api_enabled: bool = pydantic.Field()

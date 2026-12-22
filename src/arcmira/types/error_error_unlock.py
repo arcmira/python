@@ -5,6 +5,7 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .error_error_unlock_action import ErrorErrorUnlockAction
+from .error_error_unlock_offer import ErrorErrorUnlockOffer
 
 
 class ErrorErrorUnlock(UniversalBaseModel):
@@ -22,9 +23,9 @@ class ErrorErrorUnlock(UniversalBaseModel):
     Absolute upgrade or sign-up URL carrying its ?src= attribution. Use it verbatim.
     """
 
-    offer: typing.Optional[typing.Any] = pydantic.Field(default=None)
+    offer: typing.Optional[ErrorErrorUnlockOffer] = pydantic.Field(default=None)
     """
-    Reserved for the agent-discount offer. Always null today.
+    Trial and plan facts when an eligible offer exists.
     """
 
     action: typing.Optional[ErrorErrorUnlockAction] = pydantic.Field(default=None)

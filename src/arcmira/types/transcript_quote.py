@@ -9,12 +9,27 @@ from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 class TranscriptQuote(UniversalBaseModel):
     quarters: int = pydantic.Field()
     """
-    Number of 15-minute blocks in the video, ceiling'd, minimum 1.
+    Number of 15-minute quarters in the video, ceiling'd, minimum 1. Legacy: the price is set per 5-minute block.
+    """
+
+    blocks: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Number of started 5-minute blocks in the video, minimum 1. Speaker-labeled Arcmira transcripts use 10 credits a block (2 credits a minute).
+    """
+
+    half_price_blocks: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Blocks priced at Ultra's half-price rate, 5 credits a block, from the first 1,000 speaker-labeled hours each UTC month. 0 on every other plan.
+    """
+
+    credits: typing.Optional[int] = pydantic.Field(default=None)
+    """
+    Credits the whole video uses: 10 per block, 5 per half-price block.
     """
 
     rows: int = pydantic.Field()
     """
-    Credits the whole video uses, in rows: 300 credits per 15-minute block (75 rows; a row is 4 credits).
+    credits in rows, rounded up (a row is 4 credits). max_rows is compared against it.
     """
 
     if IS_PYDANTIC_V2:

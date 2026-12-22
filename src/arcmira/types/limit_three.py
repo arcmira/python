@@ -13,7 +13,7 @@ class LimitThree(UniversalBaseModel):
     unit: LimitThreeUnit
     amount: float = pydantic.Field()
     """
-    The Premium transcript hours Ultra plan credits cover a month. Carried by fair_use_cap.
+    The Arcmira transcript hours Ultra plan credits cover a month. Carried by fair_use_cap.
     """
 
     used: float = pydantic.Field()

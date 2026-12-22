@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.6.4
+
+Generated from the API document of 2026-12-21.
+
+- **Transcript quality and default-Arcmira cutover:** Canonical `quality` values are now `"arcmira"` (speaker-labeled Arcmira transcripts, default on indexed videos, explicit for on-demand transcription on unindexed videos) and `"youtube"` (raw YouTube captions). Transcript responses, search filters, and channel coverage use `source="arcmira"` and `source_mix.arcmira`.
+- **Transcript pagination and compact payloads:** `transcripts.get` adds `max_chars` (1,000 to 100,000) and `fields` (`"full"` or `"compact"`). `transcripts.search` adds `fields` (`"full"` or `"compact"`) and makes `q` optional for newest-first browse mode when narrowed by a filter.
+- **Credit pricing updates:** `TranscriptQuote` exposes 5-minute billing `blocks`, Ultra `half_price_blocks`, and `credits` alongside legacy fields. YouTube captions use 5 credits per started 5 minutes of the requested window; Arcmira transcripts use 10 credits per started 5 minutes of the whole video once per account (5 credits per started 5 minutes on Ultra for the first 1,000 speaker-labeled hours each UTC month), using credits from your plan and then your on-demand budget ($1.30 per 1,000 credits on Pro, Pro+, and Ultra). Free includes 600 credits/month, Pro offers $1 for 7 days, and Ultra includes 200,000 credits/month.
+- **Expanded v1 operations:**
+  - `alerts.list`: list delivered alerts across all monitors (`GET /v1/alerts`).
+  - `monitors.rules.add`: create conditional monitor rules (`POST /v1/monitors/{id}/rules`).
+  - `lists`: manage show lists (`list`, `create`, `get`, `rename`, `delete`, `templates.list`, `items.add`, `items.remove`).
+  - `ingest`: quote, confirm, and poll batch video/channel ingest jobs (`ingest.quote`, `ingest.jobs.create`, `ingest.jobs.get`).
+- Refresh README, SDK guide, and `llms.txt` for Arcmira transcripts, pricing, and new client methods.
+
 ## 0.6.3
 
 Generated from the API document of 2026-11-09.

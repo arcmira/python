@@ -5,12 +5,23 @@ import typing
 import pydantic
 from ..core.pydantic_utilities import IS_PYDANTIC_V2, UniversalBaseModel
 from .transcript_job import TranscriptJob
+from .transcript_pending_charge import TranscriptPendingCharge
 from .transcript_pending_quality import TranscriptPendingQuality
 
 
 class TranscriptPending(UniversalBaseModel):
     quality: TranscriptPendingQuality
     video_id: str
+    charge: typing.Optional[TranscriptPendingCharge] = pydantic.Field(default=None)
+    """
+    Present when Arcmira covered extra credits on the house.
+    """
+
+    note: typing.Optional[str] = pydantic.Field(default=None)
+    """
+    Factual billing note when Arcmira covered extra credits on the house.
+    """
+
     job: TranscriptJob
 
     if IS_PYDANTIC_V2:

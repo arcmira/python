@@ -44,7 +44,7 @@ class EntitiesClient:
             A name, @handle, YouTube URL or channel id (UC...). One thing per call.
 
         type : typing.Optional[ResolveEntitiesRequestType]
-            Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id.
+            Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id. company and org are read as organization.
 
         limit : typing.Optional[int]
             Candidates to return, 1 to 15. Default 8.
@@ -177,7 +177,7 @@ class AsyncEntitiesClient:
             A name, @handle, YouTube URL or channel id (UC...). One thing per call.
 
         type : typing.Optional[ResolveEntitiesRequestType]
-            Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id.
+            Restrict candidates to one type. Pass channel for a show and read best.youtube_channel_id. company and org are read as organization.
 
         limit : typing.Optional[int]
             Candidates to return, 1 to 15. Default 8.
